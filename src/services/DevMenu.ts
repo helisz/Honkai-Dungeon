@@ -5,12 +5,12 @@ import { simulateEncounterBatch } from '../core/battle/simulator';
 import { GameConfig } from '../core/config/schema';
 import { applyPresetLoadoutToSave } from '../core/progression/economy';
 import { devDropOverrides } from '../core/progression/gacha';
-import { SaveData, saveService } from './SaveService';
+import { createDefaultSave, SaveData, saveService } from './SaveService';
 
 /**
  * DEV 测试与调优面板（GDD 第七章 & WEB_TECH_SPEC 8）：
- * - 通过 URL `?dev=1` 或连续点击左上角 5 次唤出
- * - 实时性能遥测 + 掉率调节 + 一键预设装备 + 关卡解锁/货币/战斗回满 SP 能量 + 无界面模拟器
+ * - 左上角轻量化 `DEV` 按钮一键展开/收起（也支持 URL `?dev=1` 默认展开）
+ * - 支持分别加信用点/星琼、一键重置存档、预设配装、掉率调节、战斗回满 SP/能量与遥测
  */
 export function mountDevMenu(game: Phaser.Game): void {
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
@@ -18,17 +18,40 @@ export function mountDevMenu(game: Phaser.Game): void {
   const params = new URLSearchParams(window.location.search);
   let visible = params.get('dev') === '1';
 
+  // 左上角常驻轻量 DEV 切换按钮（方便手机直接点开）
+  const toggleBtn = document.createElement('button');
+  toggleBtn.id = 'dev-toggle-btn';
+  toggleBtn.type = 'button';
+  toggleBtn.textContent = 'DEV';
+  toggleBtn.style.cssText = [
+    'position:fixed',
+    'top:calc(var(--sat) + 8px)',
+    'left:calc(var(--sal) + 12px)',
+    'z-index:8999',
+    'padding:4px 10px',
+    'border-radius:999px',
+    'border:1px solid rgba(201,166,107,0.7)',
+    'background:rgba(20,24,32,0.72)',
+    'color:#C9A66B',
+    'font-family:monospace',
+    'font-size:11px',
+    'font-weight:700',
+    'cursor:pointer',
+    'touch-action:manipulation',
+  ].join(';');
+  document.body.appendChild(toggleBtn);
+
   const panel = document.createElement('div');
   panel.id = 'dev-menu';
   panel.style.cssText = [
     'position:fixed',
-    'top:8px',
-    'left:8px',
+    'top:calc(var(--sat) + 8px)',
+    'left:calc(var(--sal) + 12px)',
     'z-index:9000',
     'width:300px',
-    'max-height:92vh',
+    'max-height:90vh',
     'overflow-y:auto',
-    'background:rgba(20,24,32,0.94)',
+    'background:rgba(20,24,32,0.95)',
     'color:#e6edf3',
     'border:1.5px solid #C9A66B',
     'border-radius:10px',
@@ -42,38 +65,50 @@ export function mountDevMenu(game: Phaser.Game): void {
 
   panel.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-      <strong style="color:#C9A66B;font-size:12px;">DEV 调试面板 (?dev=1)</strong>
+      <strong style="color:#C9A66B;font-size:12px;">DEV 调试面板</strong>
       <button id="dev-close" style="background:#353c4a;color:#fff;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;">收起</button>
     </div>
-    <div id="dev-telemetry" style="background:#151922;padding:6px;border-radius:6px;margin-bottom:8px;color:#9fb3c8;"></div>
+    <div style="margin-bottom:6px;color:#C9A66B;font-weight:bold;">货币与存档</div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">
+      <button id="dev-add-credits" class="dev-btn">+10,000 信用点</button>
+      <button id="dev-add-jade" class="dev-btn">+1,600 星琼</button>
+      <button id="dev-reset-save" class="dev-btn" style="background:#6b2626;border-color:#c94a4a;">重置存档 (Reset)</button>
+    </div>
+    <div style="margin-bottom:6px;color:#C9A66B;font-weight:bold;">通关与战斗辅助</div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">
+      <button id="dev-unlock-all" class="dev-btn">解锁全关+Lv.20</button>
+      <button id="dev-refill-battle" class="dev-btn">回满SP与能量</button>
+      <button id="dev-run-sim" class="dev-btn">跑1-4模拟器(10局)</button>
+    </div>
+    <div style="margin-bottom:6px;color:#C9A66B;font-weight:bold;">一键预设装备</div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">
+      <button data-preset="blue" class="dev-btn">开荒蓝装 Lv.8</button>
+      <button data-preset="purple" class="dev-btn">中坚紫装 Lv.16</button>
+      <button data-preset="gold" class="dev-btn">毕业金装 Lv.20</button>
+    </div>
     <div style="margin-bottom:6px;color:#C9A66B;font-weight:bold;">掉率调节</div>
-    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;">
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">
       <button data-rate="1" class="dev-btn">1x</button>
       <button data-rate="5" class="dev-btn">5x</button>
       <button data-rate="10" class="dev-btn">10x</button>
       <button data-rate="999" class="dev-btn">100% 5★</button>
       <button id="dev-ignore-cap" class="dev-btn">忽略品质锁: 关</button>
     </div>
-    <div style="margin-bottom:6px;color:#C9A66B;font-weight:bold;">一键预设装备</div>
-    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;">
-      <button data-preset="blue" class="dev-btn">开荒蓝装 Lv.8</button>
-      <button data-preset="purple" class="dev-btn">中坚紫装 Lv.16</button>
-      <button data-preset="gold" class="dev-btn">毕业金装 Lv.20</button>
-    </div>
-    <div style="margin-bottom:6px;color:#C9A66B;font-weight:bold;">通关与战斗辅助</div>
-    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;">
-      <button id="dev-unlock-all" class="dev-btn">解锁全关+Lv.20</button>
-      <button id="dev-grant-res" class="dev-btn">+5万信用/+8千星琼</button>
-      <button id="dev-refill-battle" class="dev-btn">回满SP与能量</button>
-      <button id="dev-run-sim" class="dev-btn">跑1-4模拟器(10局)</button>
-    </div>
+    <div id="dev-telemetry" style="background:#151922;padding:6px;border-radius:6px;margin-bottom:6px;color:#9fb3c8;"></div>
     <div id="dev-log" style="color:#3AC2B8;min-height:18px;"></div>
   `;
 
-  // 统一按钮样式
   panel.querySelectorAll<HTMLButtonElement>('.dev-btn').forEach((btn) => {
-    btn.style.cssText =
-      'background:#2a3240;color:#f0f2f5;border:1px solid #485468;border-radius:4px;padding:4px 6px;font-size:11px;cursor:pointer;';
+    if (!btn.style.background) {
+      btn.style.cssText =
+        'background:#2a3240;color:#f0f2f5;border:1px solid #485468;border-radius:4px;padding:4px 7px;font-size:11px;cursor:pointer;';
+    } else {
+      btn.style.color = '#f0f2f5';
+      btn.style.borderRadius = '4px';
+      btn.style.padding = '4px 7px';
+      btn.style.fontSize = '11px';
+      btn.style.cursor = 'pointer';
+    }
   });
 
   document.body.appendChild(panel);
@@ -87,25 +122,15 @@ export function mountDevMenu(game: Phaser.Game): void {
   const setVisible = (next: boolean) => {
     visible = next;
     panel.style.display = visible ? 'block' : 'none';
+    toggleBtn.style.display = visible ? 'none' : 'block';
   };
   setVisible(visible);
 
-  panel.querySelector('#dev-close')?.addEventListener('click', () => setVisible(false));
-
-  // 隐藏调试手势：2 秒内连点左上角 64x64 区域 5 次
-  let tapCount = 0;
-  let lastTap = 0;
-  window.addEventListener('pointerdown', (ev) => {
-    if (ev.clientX <= 64 && ev.clientY <= 64) {
-      const now = Date.now();
-      tapCount = now - lastTap < 900 ? tapCount + 1 : 1;
-      lastTap = now;
-      if (tapCount >= 5) {
-        tapCount = 0;
-        setVisible(!visible);
-      }
-    }
+  toggleBtn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    setVisible(true);
   });
+  panel.querySelector('#dev-close')?.addEventListener('click', () => setVisible(false));
 
   const getSaveAndCfg = () => ({
     cfg: game.registry.get('gameConfig') as GameConfig | undefined,
@@ -119,10 +144,41 @@ export function mountDevMenu(game: Phaser.Game): void {
     }
   };
 
+  panel.querySelector('#dev-add-credits')?.addEventListener('click', () => {
+    const { save } = getSaveAndCfg();
+    if (!save) return;
+    save.credits += 10000;
+    void saveService.save(save);
+    refreshActiveScene();
+    setLog(`信用点 +10,000（当前 ${save.credits}）`);
+  });
+
+  panel.querySelector('#dev-add-jade')?.addEventListener('click', () => {
+    const { save } = getSaveAndCfg();
+    if (!save) return;
+    save.stellarJade += 1600;
+    void saveService.save(save);
+    refreshActiveScene();
+    setLog(`星琼 +1,600（当前 ${save.stellarJade}）`);
+  });
+
+  panel.querySelector('#dev-reset-save')?.addEventListener('click', () => {
+    const fresh = createDefaultSave();
+    game.registry.set('saveData', fresh);
+    void saveService.save(fresh);
+    const active = game.scene.getScenes(true)[0];
+    if (active) {
+      active.scene.start('MenuScene');
+    }
+    setLog('存档已重置为初始状态');
+  });
+
   panel.querySelectorAll<HTMLButtonElement>('[data-rate]').forEach((btn) => {
     btn.addEventListener('click', () => {
       devDropOverrides.rarityRateMult = Number(btn.dataset.rate ?? '1');
-      setLog(`掉率倍率已设为 ${devDropOverrides.rarityRateMult >= 999 ? '100% 必掉5★' : `${devDropOverrides.rarityRateMult}x`}`);
+      setLog(
+        `掉率倍率已设为 ${devDropOverrides.rarityRateMult >= 999 ? '100% 必掉5★' : `${devDropOverrides.rarityRateMult}x`}`,
+      );
     });
   });
 
@@ -153,19 +209,6 @@ export function mountDevMenu(game: Phaser.Game): void {
     void saveService.save(save);
     refreshActiveScene();
     setLog('已解锁 1-1 ~ 1-4 及 Lv.20 上限');
-  });
-
-  panel.querySelector('#dev-grant-res')?.addEventListener('click', () => {
-    const { cfg, save } = getSaveAndCfg();
-    if (!cfg || !save) return;
-    save.credits += 50000;
-    save.stellarJade += 8000;
-    for (const it of cfg.items) {
-      save.items[it.id] = (save.items[it.id] ?? 0) + 5;
-    }
-    void saveService.save(save);
-    refreshActiveScene();
-    setLog('已发放 +50,000 信用点 / +8,000 星琼 / +5 全道具');
   });
 
   panel.querySelector('#dev-refill-battle')?.addEventListener('click', () => {
