@@ -65,9 +65,11 @@ export class BattleScene extends Phaser.Scene {
     this.stageRun = new StageRun(cfg, save, this.stageId, this.initialCarriedItems);
 
     this.game.events.on('game:viewportResized', this.handleResize, this);
+    this.game.events.on('dev:refillBattle', this.handleDevRefill, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       setBattleActiveFlag(false);
       this.game.events.off('game:viewportResized', this.handleResize, this);
+      this.game.events.off('dev:refillBattle', this.handleDevRefill, this);
     });
 
     // 开场旁白
@@ -84,6 +86,18 @@ export class BattleScene extends Phaser.Scene {
     if (this.engine) {
       this.renderBattle();
     }
+  }
+
+  private handleDevRefill(): void {
+    if (!this.engine || this.engine.isEnded()) return;
+    this.engine.state.sp = this.engine.state.maxSp;
+    for (const u of this.engine.state.units) {
+      if (u.alive && u.side === 'player') {
+        u.energy = this.engine.cfg.game_info.ultimate_energy_max;
+      }
+    }
+    this.statusBanner = '[DEV] SP 与全员终结技能量已回满';
+    this.renderBattle();
   }
 
   // =========================================================================

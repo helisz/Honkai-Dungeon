@@ -6,7 +6,12 @@ import { GameConfig } from '../core/config/schema';
 import {
   buildPartyFromSave,
   getCharLevelUpCost,
+  getLightConeLevelUpCost,
+  getRelicLevelUpCost,
+  salvageUnequippedGear,
   upgradeCharacterLevel,
+  upgradeLightCone,
+  upgradeRelic,
 } from '../core/progression/economy';
 import { buildPlayerUnit } from '../core/progression/stats';
 import { SaveData, saveService } from '../services/SaveService';
@@ -157,25 +162,25 @@ export class CharacterDetailScene extends Phaser.Scene {
       },
     });
 
-    // 光锥槽 + 6 散件遗器槽（点击可循环切换背包中已掉落装备）
+    // 光锥槽 + 强化按钮
     const equippedLc = charSave.lightConeUid
       ? save.lightCones.find((l) => l.uid === charSave.lightConeUid)
       : undefined;
-    const lcName = equippedLc
-      ? `${findLightCone(cfg, equippedLc.configId).name} Lv.${equippedLc.level}`
-      : '未装备（点击装配）';
+    const lcCfg = equippedLc ? findLightCone(cfg, equippedLc.configId) : undefined;
+    const lcName =
+      equippedLc && lcCfg ? `${lcCfg.name} Lv.${equippedLc.level}` : '未装备（点击装配）';
 
     createButton(this, {
-      x: midX + midW / 2,
-      y: 292,
-      width: midW - 36,
-      height: 36,
+      x: midX + (equippedLc ? 116 : midW / 2),
+      y: 288,
+      width: equippedLc ? 204 : midW - 36,
+      height: 34,
       label: `光锥：${lcName}`,
       fontSize: '12px',
       fillColor: PALETTE.panelLight,
       onClick: () => {
         if (save.lightCones.length === 0) {
-          this.feedbackMsg = '背包暂无光锥，通关关卡掉落';
+          this.feedbackMsg = '背包暂无光锥，通关或跃迁获取';
         } else {
           const curIdx = save.lightCones.findIndex((l) => l.uid === charSave.lightConeUid);
           const next = save.lightCones[(curIdx + 1) % save.lightCones.length];
@@ -187,6 +192,26 @@ export class CharacterDetailScene extends Phaser.Scene {
       },
     });
 
+    if (equippedLc && lcCfg) {
+      const lcCost = getLightConeLevelUpCost(cfg, lcCfg.rarity, equippedLc.level);
+      createButton(this, {
+        x: midX + midW - 56,
+        y: 288,
+        width: 84,
+        height: 34,
+        label: equippedLc.level >= save.levelCap ? '满级' : `+1 (${lcCost})`,
+        fontSize: '11px',
+        disabled: equippedLc.level >= save.levelCap || save.credits < lcCost,
+        onClick: () => {
+          const res = upgradeLightCone(cfg, save, equippedLc.uid);
+          this.feedbackMsg = res.ok ? `光锥强化至 Lv.${equippedLc.level}` : (res.reason ?? '');
+          if (res.ok) void saveService.save(save);
+          this.renderUi();
+        },
+      });
+    }
+
+    // 6 散件遗器槽（点击切装，右侧 +1 强化）
     const slots: Array<'head' | 'hands' | 'body' | 'feet' | 'sphere' | 'rope'> = [
       'head',
       'hands',
@@ -201,16 +226,18 @@ export class CharacterDetailScene extends Phaser.Scene {
       const uid = charSave.relicUids[slot];
       const eq = uid ? save.relics.find((r) => r.uid === uid) : undefined;
       const label = eq
-        ? `${RELIC_SLOT_NAMES[slot]}: ${eq.rarity}★ ${eq.mainStatKey}`
+        ? `${RELIC_SLOT_NAMES[slot]} ${eq.rarity}★ Lv.${eq.level}`
         : `${RELIC_SLOT_NAMES[slot]}: 空`;
 
+      const bx = midX + 66 + col * 158;
+      const by = 334 + row * 40;
       createButton(this, {
-        x: midX + 86 + col * 158,
-        y: 342 + row * 44,
-        width: 148,
-        height: 36,
+        x: bx,
+        y: by,
+        width: eq ? 108 : 148,
+        height: 32,
         label,
-        fontSize: '11px',
+        fontSize: '10px',
         fillColor: PALETTE.panelLight,
         strokeColor: eq ? PALETTE.gold : PALETTE.disabled,
         onClick: () => {
@@ -221,12 +248,53 @@ export class CharacterDetailScene extends Phaser.Scene {
             const curIdx = pool.findIndex((r) => r.uid === uid);
             const next = pool[(curIdx + 1) % pool.length];
             charSave.relicUids[slot] = next.uid;
-            this.feedbackMsg = `已装备 ${next.rarity}★ ${RELIC_SLOT_NAMES[slot]}`;
+            this.feedbackMsg = `已装备 ${next.rarity}★ ${RELIC_SLOT_NAMES[slot]} (${next.mainStatKey})`;
             void saveService.save(save);
           }
           this.renderUi();
         },
       });
+
+      if (eq) {
+        const rCost = getRelicLevelUpCost(cfg, eq.rarity, eq.level);
+        createButton(this, {
+          x: bx + 78,
+          y: by,
+          width: 42,
+          height: 32,
+          label: eq.level >= save.levelCap ? '满' : `+1`,
+          fontSize: '10px',
+          disabled: eq.level >= save.levelCap || save.credits < rCost,
+          onClick: () => {
+            const res = upgradeRelic(cfg, save, eq.uid);
+            this.feedbackMsg = res.ok
+              ? `${RELIC_SLOT_NAMES[slot]}强化至 Lv.${eq.level} (-${rCost})`
+              : (res.reason ?? '');
+            if (res.ok) void saveService.save(save);
+            this.renderUi();
+          },
+        });
+      }
+    });
+
+    // 一键分解未装备冗余装备按钮
+    createButton(this, {
+      x: midX + midW / 2,
+      y: 462,
+      width: midW - 36,
+      height: 32,
+      label: '一键分解全部未装备冗余装备（返还信用点）',
+      fontSize: '11px',
+      fillColor: PALETTE.panelLight,
+      onClick: () => {
+        const res = salvageUnequippedGear(cfg, save, 5);
+        this.feedbackMsg =
+          res.count > 0
+            ? `已分解 ${res.count} 件冗余装备，返还 +${res.creditsGained} 信用点`
+            : '暂无可分解的未装备冗余装备';
+        if (res.count > 0) void saveService.save(save);
+        this.renderUi();
+      },
     });
 
     if (this.feedbackMsg) {

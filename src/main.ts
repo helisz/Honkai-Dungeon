@@ -12,8 +12,10 @@ import { MenuScene } from './scenes/MenuScene';
 import { StageSelectScene } from './scenes/StageSelectScene';
 import { FormationScene } from './scenes/FormationScene';
 import { CharacterDetailScene } from './scenes/CharacterDetailScene';
+import { GachaScene } from './scenes/GachaScene';
 import { BattleScene } from './scenes/BattleScene';
 import { audioManager } from './services/AudioManager';
+import { mountDevMenu } from './services/DevMenu';
 import {
   enterFullscreen,
   isFullscreenActive,
@@ -78,9 +80,12 @@ function createGame(): Phaser.Game {
       StageSelectScene,
       FormationScene,
       CharacterDetailScene,
+      GachaScene,
       BattleScene,
     ],
   });
+
+  mountDevMenu(game);
 
   const handleViewportChange = () => {
     syncVisualViewportHeight();

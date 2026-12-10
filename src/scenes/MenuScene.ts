@@ -98,12 +98,8 @@ export class MenuScene extends Phaser.Scene {
         onClick: () => this.scene.start('CharacterDetailScene'),
       },
       {
-        label: '光锥跃迁 (Gacha · Phase 1c)',
-        onClick: () =>
-          this.showInfoModal(
-            '光锥跃迁（Phase 1c 实装）',
-            `当前星琼：${save.stellarJade}\n单抽 160 / 十连 1600 · 10 抽保底 4★ / 50 抽保底 5★\nPhase 1c 将开放抽卡界面与分解系统。`,
-          ),
+        label: '光锥跃迁 (Gacha)',
+        onClick: () => this.scene.start('GachaScene'),
       },
       {
         label: '系统设置 / 存档导出',
@@ -136,35 +132,6 @@ export class MenuScene extends Phaser.Scene {
   private closeModal(): void {
     this.modalContainer?.destroy(true);
     this.modalContainer = undefined;
-  }
-
-  private showInfoModal(title: string, body: string): void {
-    this.closeModal();
-    const w = getGameWidth();
-    const c = this.add.container(0, 0).setDepth(100);
-    const dim = this.add.rectangle(w / 2, GAME_HEIGHT / 2, w, GAME_HEIGHT, 0x000000, 0.65).setInteractive();
-    const panel = drawPanel(this, w / 2 - 230, GAME_HEIGHT / 2 - 110, 460, 220, PALETTE.gold, PALETTE.panel, 0.98);
-    const titleTxt = createCrispText(this, w / 2, GAME_HEIGHT / 2 - 76, title, {
-      fontSize: '18px',
-      fontStyle: 'bold',
-      color: PALETTE.goldHex,
-    }).setOrigin(0.5);
-    const bodyTxt = createCrispText(this, w / 2, GAME_HEIGHT / 2 - 12, body, {
-      fontSize: '14px',
-      color: PALETTE.textHex,
-      align: 'center',
-      lineSpacing: 8,
-    }).setOrigin(0.5);
-    const okBtn = createButton(this, {
-      x: w / 2,
-      y: GAME_HEIGHT / 2 + 72,
-      width: 140,
-      height: 44,
-      label: '确定',
-      onClick: () => this.closeModal(),
-    });
-    c.add([dim, panel, titleTxt, bodyTxt, okBtn]);
-    this.modalContainer = c;
   }
 
   private showSettingsModal(save: SaveData): void {
