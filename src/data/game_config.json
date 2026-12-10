@@ -1,0 +1,1194 @@
+{
+  "game_info": {
+    "title": "星穹暗影：寒潮远征",
+    "subtitle": "Shadows of the Star Rail: Winter Expedition",
+    "version": "2.1",
+    "max_sp": 5,
+    "starting_sp": 3,
+    "ultimate_energy_max": 100,
+    "energy_gain": {
+      "basic": 20,
+      "skill": 30,
+      "defend": 10,
+      "hit": 10,
+      "kill": 15
+    },
+    "initiative_roll": [0, 8],
+    "def_formula_base": 200,
+    "def_formula_per_level": 10,
+    "damage_variance": [0.95, 1.05],
+    "defend_dmg_reduction": 0.3,
+    "counter_multiplier": 0.6,
+    "bleed_atk_ratio": 0.3,
+    "bleed_max_stacks": 3,
+    "max_items_carried": 4
+  },
+  "currency_and_gacha": {
+    "salvage_credits": {
+      "rarity_3": 500,
+      "rarity_4": 1500,
+      "rarity_5": 5000
+    },
+    "gacha": {
+      "single_cost": 160,
+      "ten_cost": 1600,
+      "rates": {
+        "rarity_3": 0.85,
+        "rarity_4": 0.13,
+        "rarity_5": 0.02
+      },
+      "pity_4": 10,
+      "pity_5": 50
+    }
+  },
+  "progression": {
+    "initial_level_cap": 5,
+    "max_level": 20,
+    "level_scale_min": 0.45,
+    "char_level_cost_mult": 150,
+    "light_cone_cost_mult": {
+      "rarity_3": 40,
+      "rarity_4": 80,
+      "rarity_5": 160
+    },
+    "relic_cost_mult": {
+      "rarity_3": 20,
+      "rarity_4": 40,
+      "rarity_5": 80
+    }
+  },
+  "party_characters": [
+    {
+      "id": "trailblazer",
+      "name": "开拓者",
+      "path": "destruction",
+      "element": "physical",
+      "recommended_ranks": [1, 2],
+      "base_stats_lv20": {
+        "hp": 3100,
+        "atk": 410,
+        "def": 390,
+        "spd": 105,
+        "crit_rate": 0.15,
+        "crit_dmg": 1.15
+      },
+      "skills": [
+        {
+          "id": "tb_basic",
+          "slot": 1,
+          "name": "全胜再见",
+          "type": "basic",
+          "element": "physical",
+          "sp_cost": -1,
+          "energy_cost": 0,
+          "usable_ranks": [1, 2],
+          "target_ranks": [1, 2],
+          "target_type": "single",
+          "multiplier": 1.0,
+          "toughness_dmg": 10,
+          "effects": []
+        },
+        {
+          "id": "tb_skill_1",
+          "slot": 2,
+          "name": "安息全垒打",
+          "type": "skill",
+          "element": "physical",
+          "sp_cost": 1,
+          "energy_cost": 0,
+          "usable_ranks": [1, 2],
+          "target_ranks": [1, 2],
+          "target_type": "blast",
+          "multiplier": 1.45,
+          "blast_adjacent_multiplier": 0.6,
+          "toughness_dmg": 20,
+          "blast_adjacent_toughness_dmg": 10,
+          "effects": []
+        },
+        {
+          "id": "tb_skill_2",
+          "slot": 3,
+          "name": "前锋冲撞",
+          "type": "skill",
+          "element": "physical",
+          "sp_cost": 1,
+          "energy_cost": 0,
+          "usable_ranks": [1, 2, 3],
+          "target_ranks": [1],
+          "target_type": "single",
+          "multiplier": 1.1,
+          "toughness_dmg": 20,
+          "effects": [
+            { "kind": "shield", "baseAmount": 350, "duration": 2, "target": "self" }
+          ]
+        },
+        {
+          "id": "tb_skill_3",
+          "slot": 4,
+          "name": "重击挥棒",
+          "type": "skill",
+          "element": "physical",
+          "sp_cost": 1,
+          "energy_cost": 0,
+          "usable_ranks": [1],
+          "target_ranks": [1],
+          "target_type": "single",
+          "multiplier": 1.6,
+          "toughness_dmg": 40,
+          "effects": [
+            { "kind": "apply_status", "status": "stun", "chance": 0.35, "duration": 1, "target": "target" }
+          ]
+        },
+        {
+          "id": "tb_ult",
+          "slot": 5,
+          "name": "星尘王牌",
+          "type": "ultimate",
+          "element": "physical",
+          "sp_cost": 0,
+          "energy_cost": 100,
+          "usable_ranks": [1, 2],
+          "target_ranks": [1, 2, 3],
+          "target_type": "single",
+          "multiplier": 2.8,
+          "toughness_dmg": 30,
+          "effects": [
+            { "kind": "kill_energy", "amount": 30 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "march7th",
+      "name": "三月七",
+      "path": "preservation",
+      "element": "ice",
+      "recommended_ranks": [2, 3],
+      "base_stats_lv20": {
+        "hp": 2750,
+        "atk": 350,
+        "def": 420,
+        "spd": 110,
+        "crit_rate": 0.15,
+        "crit_dmg": 1.15
+      },
+      "skills": [
+        {
+          "id": "m7_basic",
+          "slot": 1,
+          "name": "极寒的弓矢",
+          "type": "basic",
+          "element": "ice",
+          "sp_cost": -1,
+          "energy_cost": 0,
+          "usable_ranks": [2, 3, 4],
+          "target_ranks": [1, 2, 3, 4],
+          "target_type": "single",
+          "multiplier": 1.0,
+          "toughness_dmg": 10,
+          "effects": []
+        },
+        {
+          "id": "m7_skill_1",
+          "slot": 2,
+          "name": "可爱即是正义",
+          "type": "skill",
+          "sp_cost": 1,
+          "energy_cost": 0,
+          "usable_ranks": [2, 3],
+          "target_ranks": [1, 2, 3, 4],
+          "target_type": "ally_single",
+          "multiplier": 0,
+          "toughness_dmg": 0,
+          "effects": [
+            { "kind": "shield", "baseAmount": 650, "duration": 2, "target": "target" },
+            { "kind": "apply_status", "status": "taunt", "chance": 1, "duration": 2, "target": "target" }
+          ]
+        },
+        {
+          "id": "m7_skill_2",
+          "slot": 3,
+          "name": "冰晶护体",
+          "type": "skill",
+          "sp_cost": 1,
+          "energy_cost": 0,
+          "usable_ranks": [1, 2, 3, 4],
+          "target_ranks": [],
+          "target_type": "self",
+          "multiplier": 0,
+          "toughness_dmg": 0,
+          "effects": [
+            { "kind": "shield", "baseAmount": 350, "duration": 2, "target": "self" },
+            { "kind": "apply_status", "status": "dmg_reduction", "chance": 1, "value": 0.25, "duration": 1, "target": "self" }
+          ]
+        },
+        {
+          "id": "m7_skill_3",
+          "slot": 4,
+          "name": "冰霜陷阱",
+          "type": "skill",
+          "element": "ice",
+          "sp_cost": 1,
+          "energy_cost": 0,
+          "usable_ranks": [2, 3, 4],
+          "target_ranks": [1, 2],
+          "target_type": "single",
+          "multiplier": 1.2,
+          "toughness_dmg": 20,
+          "effects": [
+            { "kind": "apply_status", "status": "slow", "chance": 1, "value": 0.15, "duration": 2, "target": "target" }
+          ]
+        },
+        {
+          "id": "m7_ult",
+          "slot": 5,
+          "name": "冰刻箭雨之时",
+          "type": "ultimate",
+          "element": "ice",
+          "sp_cost": 0,
+          "energy_cost": 100,
+          "usable_ranks": [1, 2, 3, 4],
+          "target_ranks": [1, 2, 3, 4],
+          "target_type": "aoe",
+          "multiplier": 1.5,
+          "toughness_dmg": 15,
+          "effects": [
+            { "kind": "apply_status", "status": "frozen", "chance": 0.5, "duration": 1, "target": "target" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "danheng",
+      "name": "丹恒",
+      "path": "hunt",
+      "element": "wind",
+      "recommended_ranks": [3, 4],
+      "base_stats_lv20": {
+        "hp": 2480,
+        "atk": 520,
+        "def": 280,
+        "spd": 118,
+        "crit_rate": 0.22,
+        "crit_dmg": 1.25
+      },
+      "skills": [
+        {
+          "id": "dh_basic",
+          "slot": 1,
+          "name": "云骑枪术·朔风",
+          "type": "basic",
+          "element": "wind",
+          "sp_cost": -1,
+          "energy_cost": 0,
+          "usable_ranks": [1, 2, 3],
+          "target_ranks": [1, 2],
+          "target_type": "single",
+          "multiplier": 1.05,
+          "toughness_dmg": 10,
+          "effects": []
+        },
+        {
+          "id": "dh_skill_1",
+          "slot": 2,
+          "name": "云骑枪术·疾雨",
+          "type": "skill",
+          "element": "wind",
+          "sp_cost": 1,
+          "energy_cost": 0,
+          "usable_ranks": [2, 3, 4],
+          "target_ranks": [2, 3, 4],
+          "target_type": "single",
+          "multiplier": 1.85,
+          "bonus_crit_rate": 0.15,
+          "toughness_dmg": 20,
+          "effects": [
+            { "kind": "apply_status", "status": "slow", "chance": 1, "value": 0.2, "duration": 2, "target": "target", "onCritOnly": true }
+          ]
+        },
+        {
+          "id": "dh_skill_2",
+          "slot": 3,
+          "name": "云骑枪术·蓄势",
+          "type": "skill",
+          "sp_cost": 1,
+          "energy_cost": 0,
+          "usable_ranks": [1, 2, 3, 4],
+          "target_ranks": [],
+          "target_type": "self",
+          "multiplier": 0,
+          "toughness_dmg": 0,
+          "effects": [
+            { "kind": "apply_status", "status": "crit_dmg_up", "chance": 1, "value": 0.3, "duration": 2, "target": "self" }
+          ]
+        },
+        {
+          "id": "dh_skill_3",
+          "slot": 4,
+          "name": "破敌锋芒",
+          "type": "skill",
+          "element": "wind",
+          "sp_cost": 1,
+          "energy_cost": 0,
+          "usable_ranks": [3, 4],
+          "target_ranks": [1, 2, 3, 4],
+          "target_type": "single",
+          "multiplier": 1.65,
+          "ignore_def_pct": 0.25,
+          "toughness_dmg": 20,
+          "effects": []
+        },
+        {
+          "id": "dh_ult",
+          "slot": 5,
+          "name": "洞天幻化，长梦一觉",
+          "type": "ultimate",
+          "element": "wind",
+          "sp_cost": 0,
+          "energy_cost": 100,
+          "usable_ranks": [3, 4],
+          "target_ranks": [1, 2, 3, 4],
+          "target_type": "single",
+          "multiplier": 3.2,
+          "bonus_vs_status": { "status": "slow", "multiplier": 4.5 },
+          "toughness_dmg": 30,
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "natasha",
+      "name": "娜塔莎",
+      "path": "abundance",
+      "element": "physical",
+      "recommended_ranks": [3, 4],
+      "base_stats_lv20": {
+        "hp": 2920,
+        "atk": 320,
+        "def": 340,
+        "spd": 108,
+        "crit_rate": 0.1,
+        "crit_dmg": 1.1
+      },
+      "skills": [
+        {
+          "id": "nat_basic",
+          "slot": 1,
+          "name": "仁慈的背面",
+          "type": "basic",
+          "element": "physical",
+          "sp_cost": -1,
+          "energy_cost": 0,
+          "usable_ranks": [3, 4],
+          "target_ranks": [1, 2, 3],
+          "target_type": "single",
+          "multiplier": 0.95,
+          "toughness_dmg": 10,
+          "effects": []
+        },
+        {
+          "id": "nat_skill_1",
+          "slot": 2,
+          "name": "爱，救护与抉择",
+          "type": "skill",
+          "sp_cost": 1,
+          "energy_cost": 0,
+          "usable_ranks": [3, 4],
+          "target_ranks": [1, 2, 3, 4],
+          "target_type": "ally_single",
+          "multiplier": 0,
+          "toughness_dmg": 0,
+          "effects": [
+            { "kind": "heal", "baseAmount": 850, "target": "target" }
+          ]
+        },
+        {
+          "id": "nat_skill_2",
+          "slot": 3,
+          "name": "战地急救",
+          "type": "skill",
+          "sp_cost": 1,
+          "energy_cost": 0,
+          "usable_ranks": [2, 3, 4],
+          "target_ranks": [1, 2, 3, 4],
+          "target_type": "ally_single",
+          "multiplier": 0,
+          "toughness_dmg": 0,
+          "effects": [
+            { "kind": "cleanse", "count": 1 },
+            { "kind": "heal", "baseAmount": 300, "target": "target" }
+          ]
+        },
+        {
+          "id": "nat_skill_3",
+          "slot": 4,
+          "name": "镇静榴弹",
+          "type": "skill",
+          "element": "physical",
+          "sp_cost": 1,
+          "energy_cost": 0,
+          "usable_ranks": [3, 4],
+          "target_ranks": [1, 2, 3, 4],
+          "target_type": "aoe",
+          "multiplier": 0.8,
+          "toughness_dmg": 10,
+          "effects": [
+            { "kind": "apply_status", "status": "atk_down", "chance": 1, "value": 0.15, "duration": 2, "target": "target" }
+          ]
+        },
+        {
+          "id": "nat_ult",
+          "slot": 5,
+          "name": "新生之礼",
+          "type": "ultimate",
+          "sp_cost": 0,
+          "energy_cost": 100,
+          "usable_ranks": [1, 2, 3, 4],
+          "target_ranks": [1, 2, 3, 4],
+          "target_type": "ally_all",
+          "multiplier": 0,
+          "toughness_dmg": 0,
+          "effects": [
+            { "kind": "heal", "baseAmount": 780, "target": "target" }
+          ]
+        }
+      ]
+    }
+  ],
+  "enemies": [
+    {
+      "id": "everwinter_shadewalker",
+      "name": "永冬灾影",
+      "level": 6,
+      "size": 1,
+      "fixed": false,
+      "is_boss": false,
+      "can_act": true,
+      "stats": { "hp": 450, "atk": 65, "spd": 95 },
+      "resists": { "control": 0.1, "debuff": 0.1, "displacement": 0.2 },
+      "skills": [
+        {
+          "id": "ice_claw",
+          "name": "冰爪撕裂",
+          "element": "ice",
+          "usable_ranks": [1, 2],
+          "target_ranks": [1, 2],
+          "target_type": "single",
+          "multiplier": 1.2,
+          "weight": 1,
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "frostspawn",
+      "name": "霜晶造物",
+      "level": 6,
+      "size": 1,
+      "fixed": false,
+      "is_boss": false,
+      "can_act": true,
+      "stats": { "hp": 320, "atk": 55, "spd": 105 },
+      "resists": { "control": 0.1, "debuff": 0.1, "displacement": 0.1 },
+      "skills": [
+        {
+          "id": "frost_breath",
+          "name": "寒气喷吐",
+          "element": "ice",
+          "usable_ranks": [2, 3, 4],
+          "target_ranks": [2, 3, 4],
+          "target_type": "single",
+          "multiplier": 1.0,
+          "weight": 1,
+          "effects": [
+            { "kind": "apply_status", "status": "slow", "chance": 0.5, "value": 0.15, "duration": 2, "target": "target" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "silvermane_soldier",
+      "name": "银鬃近卫",
+      "level": 10,
+      "size": 1,
+      "fixed": false,
+      "is_boss": false,
+      "can_act": true,
+      "stats": { "hp": 980, "atk": 110, "spd": 100 },
+      "resists": { "control": 0.3, "debuff": 0.2, "displacement": 0.5 },
+      "skills": [
+        {
+          "id": "shield_bash",
+          "name": "盾击",
+          "element": "physical",
+          "usable_ranks": [1, 2],
+          "target_ranks": [1, 2],
+          "target_type": "single",
+          "multiplier": 1.1,
+          "weight": 3,
+          "effects": []
+        },
+        {
+          "id": "shield_counter",
+          "name": "举盾反击",
+          "element": "physical",
+          "usable_ranks": [1, 2],
+          "target_ranks": [],
+          "target_type": "self",
+          "multiplier": 0,
+          "weight": 1,
+          "effects": [
+            { "kind": "apply_status", "status": "counter", "chance": 1, "duration": 1, "target": "self" },
+            { "kind": "apply_status", "status": "dmg_reduction", "chance": 1, "value": 0.2, "duration": 1, "target": "self" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "silvermane_guard_summon",
+      "name": "银鬃铁卫",
+      "level": 10,
+      "size": 1,
+      "fixed": false,
+      "is_boss": false,
+      "can_act": true,
+      "stats": { "hp": 600, "atk": 90, "spd": 98 },
+      "resists": { "control": 0.3, "debuff": 0.2, "displacement": 0.5 },
+      "skills": [
+        {
+          "id": "guard_bash",
+          "name": "盾击",
+          "element": "physical",
+          "usable_ranks": [1, 2],
+          "target_ranks": [1, 2],
+          "target_type": "single",
+          "multiplier": 1.1,
+          "weight": 1,
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "automaton_hound",
+      "name": "自动机兵·齿狼",
+      "level": 10,
+      "size": 1,
+      "fixed": false,
+      "is_boss": false,
+      "can_act": true,
+      "stats": { "hp": 820, "atk": 135, "spd": 122 },
+      "resists": { "control": 0.2, "debuff": 0.2, "displacement": 0.2 },
+      "skills": [
+        {
+          "id": "hound_bite",
+          "name": "撕咬",
+          "element": "physical",
+          "usable_ranks": [1, 2, 3],
+          "target_ranks": [1, 2],
+          "target_type": "single",
+          "multiplier": 1.0,
+          "weight": 2,
+          "effects": [
+            { "kind": "apply_status", "status": "bleed", "chance": 0.6, "duration": 2, "target": "target" }
+          ]
+        },
+        {
+          "id": "hound_ram",
+          "name": "冲撞",
+          "element": "physical",
+          "usable_ranks": [1, 2],
+          "target_ranks": [1],
+          "target_type": "single",
+          "multiplier": 0.8,
+          "weight": 1,
+          "effects": [
+            { "kind": "knockback", "distance": 1, "chance": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ice_out_of_space",
+      "name": "外宇宙之冰",
+      "level": 10,
+      "size": 1,
+      "fixed": false,
+      "is_boss": false,
+      "can_act": true,
+      "stats": { "hp": 1450, "atk": 150, "spd": 92 },
+      "resists": { "control": 0.3, "debuff": 0.3, "displacement": 0.4 },
+      "skills": [
+        {
+          "id": "cold_wave",
+          "name": "寒潮",
+          "element": "ice",
+          "usable_ranks": [2, 3, 4],
+          "target_ranks": [1, 2, 3, 4],
+          "target_type": "aoe",
+          "multiplier": 0.7,
+          "weight": 1,
+          "effects": [
+            { "kind": "apply_status", "status": "frozen", "chance": 0.25, "duration": 1, "target": "target" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "silvermane_lieutenant",
+      "name": "银鬃尉官",
+      "level": 12,
+      "size": 1,
+      "fixed": false,
+      "is_boss": true,
+      "can_act": true,
+      "stats": { "hp": 2200, "atk": 180, "spd": 115 },
+      "resists": { "control": 0.4, "debuff": 0.3, "displacement": 0.6 },
+      "script": "silvermane_lieutenant",
+      "skills": [
+        {
+          "id": "pierce_formation",
+          "name": "穿刺枪阵",
+          "element": "physical",
+          "usable_ranks": [1, 2, 3, 4],
+          "target_ranks": [1, 2],
+          "target_type": "aoe",
+          "multiplier": 1.1,
+          "weight": 1,
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "automaton_beetle",
+      "name": "暴走工蜂",
+      "level": 15,
+      "size": 1,
+      "fixed": false,
+      "is_boss": false,
+      "can_act": true,
+      "stats": { "hp": 1100, "atk": 145, "spd": 116 },
+      "resists": { "control": 0.1, "debuff": 0.2, "displacement": 0.2 },
+      "skills": [
+        {
+          "id": "stinger",
+          "name": "蜂刺",
+          "element": "physical",
+          "usable_ranks": [1, 2, 3],
+          "target_ranks": [1, 2, 3, 4],
+          "target_type": "single",
+          "multiplier": 1.0,
+          "weight": 1,
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "automaton_grizzly",
+      "name": "自动机兵·灰熊",
+      "level": 15,
+      "size": 1,
+      "fixed": false,
+      "is_boss": false,
+      "can_act": true,
+      "stats": { "hp": 2200, "atk": 170, "spd": 90 },
+      "resists": { "control": 0.3, "debuff": 0.3, "displacement": 0.6 },
+      "skills": [
+        {
+          "id": "heavy_slam",
+          "name": "重锤",
+          "element": "physical",
+          "usable_ranks": [1, 2],
+          "target_ranks": [1, 2],
+          "target_type": "single",
+          "multiplier": 1.4,
+          "weight": 1,
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "svarog",
+      "name": "史瓦罗",
+      "level": 16,
+      "size": 2,
+      "fixed": true,
+      "is_boss": true,
+      "can_act": true,
+      "stats": { "hp": 6800, "atk": 260, "spd": 110 },
+      "resists": { "control": 0.5, "debuff": 0.4, "displacement": 1.0 },
+      "script": "svarog",
+      "skills": [
+        {
+          "id": "svarog_barrage",
+          "name": "扫射",
+          "element": "physical",
+          "usable_ranks": [1, 2, 3, 4],
+          "target_ranks": [1, 2, 3, 4],
+          "target_type": "aoe",
+          "multiplier": 0.8,
+          "weight": 2,
+          "effects": []
+        },
+        {
+          "id": "svarog_cannon",
+          "name": "主炮",
+          "element": "physical",
+          "usable_ranks": [1, 2, 3, 4],
+          "target_ranks": [1, 2, 3, 4],
+          "target_type": "single",
+          "multiplier": 2.0,
+          "weight": 1,
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "auxiliary_robot_arm",
+      "name": "辅助机械臂",
+      "level": 16,
+      "size": 1,
+      "fixed": true,
+      "is_boss": false,
+      "can_act": false,
+      "stats": { "hp": 900, "atk": 0, "spd": 0 },
+      "resists": { "control": 1.0, "debuff": 1.0, "displacement": 1.0 },
+      "skills": []
+    },
+    {
+      "id": "ice_pillar",
+      "name": "无尽寒冬冰柱",
+      "level": 20,
+      "size": 1,
+      "fixed": true,
+      "is_boss": false,
+      "can_act": false,
+      "stats": { "hp": 1800, "atk": 0, "spd": 0 },
+      "resists": { "control": 1.0, "debuff": 1.0, "displacement": 1.0 },
+      "script": "ice_pillar",
+      "skills": []
+    },
+    {
+      "id": "cocolia",
+      "name": "「虚妄之母」可可利亚",
+      "level": 20,
+      "size": 2,
+      "fixed": true,
+      "is_boss": true,
+      "can_act": true,
+      "stats": { "hp": 12000, "atk": 340, "spd": 125 },
+      "resists": { "control": 0.5, "debuff": 0.4, "displacement": 1.0 },
+      "script": "cocolia",
+      "skills": [
+        {
+          "id": "frost_judgment",
+          "name": "霜之审判",
+          "element": "ice",
+          "usable_ranks": [1, 2, 3, 4],
+          "target_ranks": [1, 2, 3, 4],
+          "target_type": "aoe",
+          "multiplier": 0.9,
+          "weight": 2,
+          "effects": []
+        },
+        {
+          "id": "ice_prison",
+          "name": "冰封",
+          "element": "ice",
+          "usable_ranks": [1, 2, 3, 4],
+          "target_ranks": [1, 2, 3, 4],
+          "target_type": "single",
+          "multiplier": 1.5,
+          "weight": 1,
+          "effects": [
+            { "kind": "apply_status", "status": "frozen", "chance": 0.6, "duration": 1, "target": "target" }
+          ]
+        }
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "enc_1_1_normal",
+      "name": "雪原裂界巡逻",
+      "enemies": [
+        { "enemy_id": "everwinter_shadewalker", "rank": 1, "hp_mult": 0.8 },
+        { "enemy_id": "frostspawn", "rank": 2, "hp_mult": 0.8 },
+        { "enemy_id": "frostspawn", "rank": 3, "hp_mult": 0.8 }
+      ]
+    },
+    {
+      "id": "enc_1_1_boss",
+      "name": "寒潮雪原关底",
+      "enemies": [
+        { "enemy_id": "everwinter_shadewalker", "rank": 1, "hp_mult": 1.0 },
+        { "enemy_id": "everwinter_shadewalker", "rank": 2, "hp_mult": 1.0 },
+        { "enemy_id": "frostspawn", "rank": 3, "hp_mult": 1.0 },
+        { "enemy_id": "frostspawn", "rank": 4, "hp_mult": 1.0 }
+      ]
+    },
+    {
+      "id": "enc_1_2_normal",
+      "name": "银鬃警戒哨",
+      "enemies": [
+        { "enemy_id": "silvermane_soldier", "rank": 1, "hp_mult": 0.8 },
+        { "enemy_id": "automaton_hound", "rank": 2, "hp_mult": 0.8 },
+        { "enemy_id": "automaton_hound", "rank": 3, "hp_mult": 0.8 }
+      ]
+    },
+    {
+      "id": "enc_1_2_elite",
+      "name": "封锁线精锐",
+      "enemies": [
+        { "enemy_id": "silvermane_soldier", "rank": 1, "hp_mult": 1.0 },
+        { "enemy_id": "automaton_hound", "rank": 2, "hp_mult": 1.0 },
+        { "enemy_id": "ice_out_of_space", "rank": 3, "hp_mult": 1.0 }
+      ]
+    },
+    {
+      "id": "enc_1_2_boss",
+      "name": "银鬃尉官防线",
+      "enemies": [
+        { "enemy_id": "silvermane_soldier", "rank": 1, "hp_mult": 1.0 },
+        { "enemy_id": "automaton_hound", "rank": 2, "hp_mult": 1.0 },
+        { "enemy_id": "ice_out_of_space", "rank": 3, "hp_mult": 1.0 },
+        { "enemy_id": "silvermane_lieutenant", "rank": 4, "hp_mult": 1.0 }
+      ]
+    },
+    {
+      "id": "enc_1_3_normal",
+      "name": "矿区机械哨兵",
+      "enemies": [
+        { "enemy_id": "automaton_beetle", "rank": 1, "hp_mult": 0.8 },
+        { "enemy_id": "automaton_grizzly", "rank": 2, "hp_mult": 0.8 },
+        { "enemy_id": "automaton_beetle", "rank": 3, "hp_mult": 0.8 }
+      ]
+    },
+    {
+      "id": "enc_1_3_elite",
+      "name": "聚落重装防线",
+      "enemies": [
+        { "enemy_id": "automaton_grizzly", "rank": 1, "hp_mult": 1.0 },
+        { "enemy_id": "automaton_grizzly", "rank": 2, "hp_mult": 1.0 },
+        { "enemy_id": "automaton_beetle", "rank": 3, "hp_mult": 1.0 }
+      ]
+    },
+    {
+      "id": "enc_1_3_boss",
+      "name": "史瓦罗决战",
+      "enemies": [
+        { "enemy_id": "automaton_beetle", "rank": 1, "hp_mult": 1.0 },
+        { "enemy_id": "automaton_grizzly", "rank": 2, "hp_mult": 1.0 },
+        { "enemy_id": "svarog", "rank": 3, "hp_mult": 1.0 }
+      ]
+    },
+    {
+      "id": "enc_1_4_normal",
+      "name": "永冬岭前哨",
+      "enemies": [
+        { "enemy_id": "automaton_grizzly", "rank": 1, "hp_mult": 0.9 },
+        { "enemy_id": "automaton_hound", "rank": 2, "hp_mult": 1.1 },
+        { "enemy_id": "ice_out_of_space", "rank": 3, "hp_mult": 1.1 }
+      ]
+    },
+    {
+      "id": "enc_1_4_elite",
+      "name": "祭坛守卫",
+      "enemies": [
+        { "enemy_id": "automaton_grizzly", "rank": 1, "hp_mult": 1.1 },
+        { "enemy_id": "automaton_beetle", "rank": 2, "hp_mult": 1.1 },
+        { "enemy_id": "ice_out_of_space", "rank": 3, "hp_mult": 1.2 },
+        { "enemy_id": "ice_out_of_space", "rank": 4, "hp_mult": 1.2 }
+      ]
+    },
+    {
+      "id": "enc_1_4_boss",
+      "name": "永冬岭祭坛·可可利亚",
+      "enemies": [
+        { "enemy_id": "ice_pillar", "rank": 1, "hp_mult": 1.0 },
+        { "enemy_id": "ice_pillar", "rank": 2, "hp_mult": 1.0 },
+        { "enemy_id": "cocolia", "rank": 3, "hp_mult": 1.0 }
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": "1-1",
+      "name": "1-1 寒潮雪原",
+      "background": "bg_snowfield.png",
+      "unlock_level_cap": 8,
+      "enemy_level": 6,
+      "opening_narration": "列车迫降在永恒的暴风雪中，前方的钢铁巨城是唯一的光源，但裂界怪物挡住了去路。",
+      "first_clear_rewards": { "stellar_jade": 160, "credits": 2000 },
+      "repeat_rewards": { "stellar_jade": 20, "credits": 600 },
+      "drop_rarity_min": 3,
+      "drop_rarity_max": 3,
+      "drop_relic_slots": ["head", "hands"],
+      "nodes": [
+        { "type": "battle", "encounter_id": "enc_1_1_normal" },
+        { "type": "battle", "encounter_id": "enc_1_1_normal" },
+        { "type": "rest" },
+        { "type": "battle", "encounter_id": "enc_1_1_normal" },
+        { "type": "boss", "encounter_id": "enc_1_1_boss" }
+      ]
+    },
+    {
+      "id": "1-2",
+      "name": "1-2 银鬃封锁线",
+      "background": "bg_silvermane_trench.png",
+      "unlock_level_cap": 12,
+      "enemy_level": 10,
+      "opening_narration": "大守护者撕毁了盟约，通缉令贴满了大街小巷，唯有杀出重围潜入地下。",
+      "boss_pre_line": "尉官：「奉大守护者之令，外来者涉嫌勾结裂界，格杀勿论！」",
+      "first_clear_rewards": { "stellar_jade": 240, "credits": 4000 },
+      "repeat_rewards": { "stellar_jade": 30, "credits": 1200 },
+      "drop_rarity_min": 3,
+      "drop_rarity_max": 4,
+      "drop_relic_slots": ["body", "feet"],
+      "nodes": [
+        { "type": "battle", "encounter_id": "enc_1_2_normal" },
+        { "type": "battle", "encounter_id": "enc_1_2_normal" },
+        { "type": "chest" },
+        { "type": "battle", "encounter_id": "enc_1_2_normal" },
+        { "type": "rest" },
+        { "type": "elite", "encounter_id": "enc_1_2_elite" },
+        { "type": "boss", "encounter_id": "enc_1_2_boss" }
+      ]
+    },
+    {
+      "id": "1-3",
+      "name": "1-3 大矿区与机械聚落",
+      "background": "bg_great_mine.png",
+      "unlock_level_cap": 16,
+      "enemy_level": 15,
+      "opening_narration": "地髓矿脉被旧时代机械封锁，唯有击败算力冷酷的史瓦罗，才能拿到通往山顶的钥匙。",
+      "boss_pre_line": "史瓦罗：「威胁等级超越阈值。执行协议：清除一切侵入核心矿区的变量。」",
+      "boss_post_line": "史瓦罗：「计算修正……公开前代加密档案。大守护者已受星核蛊惑，请阻止她。」",
+      "first_clear_rewards": { "stellar_jade": 320, "credits": 8000 },
+      "repeat_rewards": { "stellar_jade": 40, "credits": 2000 },
+      "drop_rarity_min": 4,
+      "drop_rarity_max": 4,
+      "drop_relic_slots": ["sphere", "rope"],
+      "nodes": [
+        { "type": "battle", "encounter_id": "enc_1_3_normal" },
+        { "type": "battle", "encounter_id": "enc_1_3_normal" },
+        { "type": "chest" },
+        { "type": "elite", "encounter_id": "enc_1_3_elite" },
+        { "type": "rest" },
+        { "type": "battle", "encounter_id": "enc_1_3_normal" },
+        { "type": "rest" },
+        { "type": "boss", "encounter_id": "enc_1_3_boss" }
+      ]
+    },
+    {
+      "id": "1-4",
+      "name": "1-4 永冬岭祭坛",
+      "background": "bg_everwinter_hill.png",
+      "unlock_level_cap": 20,
+      "enemy_level": 20,
+      "opening_narration": "被星核蛊惑的大守护者站在祭坛顶端，这是决定贝洛伯格命运的最后一战。",
+      "boss_pre_line": "可可利亚：「旧世界必须死去，星核将赐予贝洛伯格永恒的新生！」",
+      "ending_image": "ending_belobog_dawn.png",
+      "ending_line": "暴风雪散去，久违的阳光洒满贝洛伯格，星核危机正式落幕。",
+      "first_clear_rewards": { "stellar_jade": 600, "credits": 15000 },
+      "repeat_rewards": { "stellar_jade": 60, "credits": 3000 },
+      "drop_rarity_min": 4,
+      "drop_rarity_max": 5,
+      "drop_relic_slots": ["head", "hands", "body", "feet", "sphere", "rope"],
+      "nodes": [
+        { "type": "battle", "encounter_id": "enc_1_4_normal" },
+        { "type": "rest" },
+        { "type": "elite", "encounter_id": "enc_1_4_elite" },
+        { "type": "rest" },
+        { "type": "boss", "encounter_id": "enc_1_4_boss" }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "first_aid_spray",
+      "name": "急救喷雾",
+      "desc": "友方单体恢复 30% 最大生命值",
+      "effect": { "kind": "heal_pct", "pct": 0.3 }
+    },
+    {
+      "id": "defrost_agent",
+      "name": "解冻剂",
+      "desc": "解除友方单体所有可驱散负面状态",
+      "effect": { "kind": "cleanse_all" }
+    },
+    {
+      "id": "energy_drink",
+      "name": "能量饮料",
+      "desc": "友方单体终结技能量 +25",
+      "effect": { "kind": "energy", "amount": 25 }
+    }
+  ],
+  "equipment_database": {
+    "light_cones": [
+      {
+        "id": "lc_arrows",
+        "name": "锋镝",
+        "rarity": 3,
+        "atk_lv20": 120,
+        "hp_lv20": 300,
+        "passive_id": "arrows",
+        "passive_desc": "持有者自身的前 3 个回合内，暴击率提高 12%"
+      },
+      {
+        "id": "lc_only_silence",
+        "name": "唯有沉默",
+        "rarity": 4,
+        "atk_lv20": 220,
+        "hp_lv20": 520,
+        "passive_id": "only_silence_remains",
+        "passive_desc": "攻击力提高 16%；场上敌人 ≤2 时暴击率额外提高 12%"
+      },
+      {
+        "id": "lc_cruising",
+        "name": "星海巡航",
+        "rarity": 5,
+        "atk_lv20": 340,
+        "hp_lv20": 780,
+        "passive_id": "cruising_in_the_stellar_sea",
+        "passive_desc": "暴击率提高 16%，击败敌人后攻击力提高 30% 持续 2 回合"
+      },
+      {
+        "id": "lc_in_the_night",
+        "name": "于夜色中",
+        "rarity": 5,
+        "atk_lv20": 360,
+        "hp_lv20": 750,
+        "passive_id": "in_the_night",
+        "passive_desc": "暴击率提高 18%；速度每超过 100 点 10 点，普攻与战技伤害提高 6%（最多 4 层）"
+      }
+    ],
+    "relic_slots": [
+      {
+        "slot": "head",
+        "name": "头部",
+        "main_stats": [
+          {
+            "key": "hp_flat",
+            "rarity_3": { "lv1": 90, "lv20": 280 },
+            "rarity_4": { "lv1": 135, "lv20": 420 },
+            "rarity_5": { "lv1": 180, "lv20": 560 }
+          }
+        ]
+      },
+      {
+        "slot": "hands",
+        "name": "手部",
+        "main_stats": [
+          {
+            "key": "atk_flat",
+            "rarity_3": { "lv1": 22, "lv20": 70 },
+            "rarity_4": { "lv1": 34, "lv20": 105 },
+            "rarity_5": { "lv1": 45, "lv20": 140 }
+          }
+        ]
+      },
+      {
+        "slot": "body",
+        "name": "躯干",
+        "main_stats": [
+          {
+            "key": "crit_rate",
+            "rarity_3": { "lv1": 0.03, "lv20": 0.1 },
+            "rarity_4": { "lv1": 0.045, "lv20": 0.15 },
+            "rarity_5": { "lv1": 0.06, "lv20": 0.2 }
+          },
+          {
+            "key": "atk_pct",
+            "rarity_3": { "lv1": 0.04, "lv20": 0.12 },
+            "rarity_4": { "lv1": 0.06, "lv20": 0.18 },
+            "rarity_5": { "lv1": 0.08, "lv20": 0.24 }
+          },
+          {
+            "key": "heal_bonus",
+            "rarity_3": { "lv1": 0.04, "lv20": 0.12 },
+            "rarity_4": { "lv1": 0.06, "lv20": 0.18 },
+            "rarity_5": { "lv1": 0.08, "lv20": 0.24 }
+          },
+          {
+            "key": "def_pct",
+            "rarity_3": { "lv1": 0.05, "lv20": 0.15 },
+            "rarity_4": { "lv1": 0.075, "lv20": 0.225 },
+            "rarity_5": { "lv1": 0.1, "lv20": 0.3 }
+          }
+        ]
+      },
+      {
+        "slot": "feet",
+        "name": "脚部",
+        "main_stats": [
+          {
+            "key": "spd_flat",
+            "rarity_3": { "lv1": 3, "lv20": 9 },
+            "rarity_4": { "lv1": 4, "lv20": 13 },
+            "rarity_5": { "lv1": 6, "lv20": 18 }
+          },
+          {
+            "key": "atk_pct",
+            "rarity_3": { "lv1": 0.04, "lv20": 0.12 },
+            "rarity_4": { "lv1": 0.06, "lv20": 0.18 },
+            "rarity_5": { "lv1": 0.08, "lv20": 0.24 }
+          },
+          {
+            "key": "hp_pct",
+            "rarity_3": { "lv1": 0.04, "lv20": 0.12 },
+            "rarity_4": { "lv1": 0.06, "lv20": 0.18 },
+            "rarity_5": { "lv1": 0.08, "lv20": 0.24 }
+          }
+        ]
+      },
+      {
+        "slot": "sphere",
+        "name": "位面球",
+        "main_stats": [
+          {
+            "key": "elem_dmg_pct",
+            "rarity_3": { "lv1": 0.04, "lv20": 0.12 },
+            "rarity_4": { "lv1": 0.06, "lv20": 0.18 },
+            "rarity_5": { "lv1": 0.08, "lv20": 0.24 }
+          },
+          {
+            "key": "atk_pct",
+            "rarity_3": { "lv1": 0.04, "lv20": 0.12 },
+            "rarity_4": { "lv1": 0.06, "lv20": 0.18 },
+            "rarity_5": { "lv1": 0.08, "lv20": 0.24 }
+          },
+          {
+            "key": "hp_pct",
+            "rarity_3": { "lv1": 0.04, "lv20": 0.12 },
+            "rarity_4": { "lv1": 0.06, "lv20": 0.18 },
+            "rarity_5": { "lv1": 0.08, "lv20": 0.24 }
+          }
+        ]
+      },
+      {
+        "slot": "rope",
+        "name": "连结绳",
+        "main_stats": [
+          {
+            "key": "energy_regen_pct",
+            "rarity_3": { "lv1": 0.025, "lv20": 0.075 },
+            "rarity_4": { "lv1": 0.038, "lv20": 0.112 },
+            "rarity_5": { "lv1": 0.05, "lv20": 0.15 }
+          },
+          {
+            "key": "atk_pct",
+            "rarity_3": { "lv1": 0.04, "lv20": 0.12 },
+            "rarity_4": { "lv1": 0.06, "lv20": 0.18 },
+            "rarity_5": { "lv1": 0.08, "lv20": 0.24 }
+          },
+          {
+            "key": "def_pct",
+            "rarity_3": { "lv1": 0.05, "lv20": 0.15 },
+            "rarity_4": { "lv1": 0.075, "lv20": 0.225 },
+            "rarity_5": { "lv1": 0.1, "lv20": 0.3 }
+          }
+        ]
+      }
+    ]
+  }
+}

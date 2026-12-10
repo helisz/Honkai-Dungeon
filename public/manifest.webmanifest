@@ -1,0 +1,19 @@
+{
+  "name": "星穹暗影：寒潮远征",
+  "short_name": "星穹暗影",
+  "description": "Shadows of the Star Rail: Winter Expedition — 2D 横版线性站位回合制策略 RPG",
+  "display": "standalone",
+  "orientation": "landscape",
+  "start_url": "./",
+  "scope": "./",
+  "background_color": "#2B303A",
+  "theme_color": "#2B303A",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

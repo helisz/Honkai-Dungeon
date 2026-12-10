@@ -1,0 +1,93 @@
+:root {
+  --bg-chrome: #2B303A;
+  --accent-jade: #2A7B76;
+  --accent-gold: #C9A66B;
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --vvh: 100vh;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#game-container {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  height: var(--vvh);
+  background: var(--bg-chrome);
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+}
+
+#game-container {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+canvas {
+  display: block;
+  margin: 0 !important;
+  touch-action: none;
+}
+
+#portrait-blocker {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(43, 48, 58, 0.96);
+  color: #f0f2f5;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.blocker-card {
+  border: 2px solid var(--accent-gold);
+  border-radius: 12px;
+  padding: 28px 24px;
+  background: rgba(42, 123, 118, 0.16);
+  max-width: 320px;
+}
+
+.blocker-icon {
+  font-size: 48px;
+  color: var(--accent-gold);
+  margin-bottom: 12px;
+}
+
+#portrait-blocker-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+#portrait-blocker-sub {
+  font-size: 13px;
+  color: #b8c0cc;
+}
+
+/* 仅拦截手机竖屏，显式放行折叠屏近方形内屏、平板与 PC 桌面端 */
+@media (pointer: coarse) and (max-aspect-ratio: 3/4) and (max-width: 540px) {
+  #portrait-blocker {
+    display: flex;
+  }
+}

@@ -1,0 +1,155 @@
+import './styles/main.css';
+import Phaser from 'phaser';
+import {
+  computeResponsiveWidth,
+  GAME_HEIGHT,
+  getGameWidth,
+  setGameWidth,
+} from './config/layout';
+import { getRenderDpr } from './config/render';
+import { BootScene } from './scenes/BootScene';
+import { MenuScene } from './scenes/MenuScene';
+import { audioManager } from './services/AudioManager';
+import { SaveData, saveService } from './services/SaveService';
+
+let pendingSwReload = false;
+let swReloading = false;
+let isInBattle = false;
+
+export function setBattleActiveFlag(active: boolean): void {
+  isInBattle = active;
+  if (!active && pendingSwReload && !swReloading) {
+    swReloading = true;
+    window.location.reload();
+  }
+}
+
+function syncVisualViewportHeight(): void {
+  const vvh = Math.round(window.visualViewport?.height || window.innerHeight);
+  document.documentElement.style.setProperty('--vvh', `${vvh}px`);
+}
+
+function syncDomLocale(): void {
+  const titleEl = document.getElementById('portrait-blocker-title');
+  if (!titleEl) return;
+  const isZh = (navigator.language || 'zh').toLowerCase().startsWith('zh');
+  titleEl.textContent = isZh
+    ? '请将设备横置以继续游戏'
+    : 'Please rotate your device to landscape';
+}
+
+function createGame(): Phaser.Game {
+  syncVisualViewportHeight();
+  syncDomLocale();
+
+  const vw = window.visualViewport?.width || window.innerWidth;
+  const vh = window.visualViewport?.height || window.innerHeight;
+  const initialWidth = computeResponsiveWidth(vw, vh);
+  setGameWidth(initialWidth);
+
+  const dpr = getRenderDpr();
+  const game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: 'game-container',
+    width: Math.round(initialWidth * dpr),
+    height: Math.round(GAME_HEIGHT * dpr),
+    backgroundColor: '#2B303A',
+    pixelArt: false,
+    antialias: true,
+    roundPixels: true,
+    scale: {
+      mode: Phaser.Scale.FIT,
+      autoCenter: Phaser.Scale.NO_CENTER,
+    },
+    scene: [BootScene, MenuScene],
+  });
+
+  const handleViewportChange = () => {
+    syncVisualViewportHeight();
+    const curW = window.visualViewport?.width || window.innerWidth;
+    const curH = window.visualViewport?.height || window.innerHeight;
+    const nextW = computeResponsiveWidth(curW, curH);
+    const prevW = getGameWidth();
+    const curDpr = getRenderDpr();
+
+    if (Math.abs(nextW - prevW) >= 2) {
+      setGameWidth(nextW);
+      game.scale.setGameSize(Math.round(nextW * curDpr), Math.round(GAME_HEIGHT * curDpr));
+      game.events.emit('game:viewportResized', { width: nextW, height: GAME_HEIGHT });
+    } else {
+      game.scale.refresh();
+    }
+  };
+
+  window.addEventListener('resize', handleViewportChange);
+  window.addEventListener('orientationchange', handleViewportChange);
+  window.visualViewport?.addEventListener('resize', handleViewportChange);
+  setTimeout(handleViewportChange, 150);
+
+  // 屏蔽长按系统菜单
+  window.addEventListener('contextmenu', (ev) => ev.preventDefault());
+
+  // 首次点击解锁 iOS Safari AudioContext
+  window.addEventListener(
+    'pointerdown',
+    () => {
+      audioManager.unlock();
+    },
+    { once: true, passive: true },
+  );
+
+  // 手机竖屏拦截联动暂停
+  const portraitMedia = window.matchMedia(
+    '(pointer: coarse) and (max-aspect-ratio: 3/4) and (max-width: 540px)',
+  );
+  const onPortraitChange = () => {
+    syncDomLocale();
+    if (portraitMedia.matches) {
+      game.events.emit('game:forcePause', 'portrait');
+    }
+  };
+  portraitMedia.addEventListener('change', onPortraitChange);
+  onPortraitChange();
+
+  // 切后台自动暂停并补写存档
+  const flushSave = () => {
+    const save = game.registry.get('saveData') as SaveData | undefined;
+    if (save) {
+      void saveService.save(save);
+    }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      game.events.emit('game:forcePause', 'hidden');
+      flushSave();
+    }
+  });
+  window.addEventListener('blur', () => {
+    game.events.emit('game:forcePause', 'blur');
+  });
+
+  // WebGL 上下文丢失保护
+  game.events.once(Phaser.Core.Events.READY, () => {
+    game.canvas?.addEventListener('webglcontextlost', (ev) => {
+      ev.preventDefault();
+      game.events.emit('game:forcePause', 'webglcontextlost');
+    });
+  });
+
+  // PWA Service Worker 无感更新（战斗中延后重载）
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swReloading) return;
+      if (isInBattle) {
+        pendingSwReload = true;
+        return;
+      }
+      swReloading = true;
+      window.location.reload();
+    });
+  }
+
+  return game;
+}
+
+createGame();
