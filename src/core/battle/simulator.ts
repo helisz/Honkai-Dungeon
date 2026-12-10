@@ -299,3 +299,95 @@ export function simulateEncounterBatch(
     totalChargesReleased: released,
   };
 }
+
+export interface StageSimulationSummary {
+  stageId: string;
+  tier: PresetTier;
+  level: number;
+  runs: number;
+  clearRate: number;
+  avgRemainingHpPct: number;
+}
+
+/**
+ * 模拟整关节点推进（含节点间 HP 继承、战后 10% 复苏、休息节点 30% 恢复）。
+ */
+export function simulateStageBatch(
+  cfg: GameConfig,
+  stageId: string,
+  tier: PresetTier,
+  level: number,
+  runs = 20,
+  baseSeed = 3000,
+): StageSimulationSummary {
+  const stage = cfg.stages.find((s) => s.id === stageId);
+  if (!stage) throw new Error(`Unknown stage: ${stageId}`);
+
+  let clears = 0;
+  let hpPctSum = 0;
+
+  for (let i = 0; i < runs; i++) {
+    const baseBuilds = createPresetPartyBuilds(tier, level);
+    const maxHps = baseBuilds.map((b) => buildPlayerUnit(cfg, b).maxHp);
+    let currentHps = [...maxHps];
+    let cleared = true;
+
+    for (let nIdx = 0; nIdx < stage.nodes.length; nIdx++) {
+      const node = stage.nodes[nIdx];
+      if (node.type === 'chest') continue;
+      if (node.type === 'rest') {
+        currentHps = currentHps.map((hp, idx) =>
+          hp <= 0
+            ? Math.round(maxHps[idx] * 0.3)
+            : Math.min(maxHps[idx], hp + Math.round(maxHps[idx] * 0.3)),
+        );
+        continue;
+      }
+      if (!node.encounter_id) continue;
+
+      const buildsWithHp = baseBuilds.map((b, idx) => ({
+        ...b,
+        currentHp: Math.max(1, currentHps[idx]),
+      }));
+      const enc = findEncounter(cfg, node.encounter_id);
+      const players = buildsWithHp.map((b) => buildPlayerUnit(cfg, b));
+      const enemies = enc.enemies.map((slot, idx) =>
+        buildEnemyUnit(cfg, findEnemy(cfg, slot.enemy_id), `enemy_${idx}_${slot.enemy_id}`, slot.rank, slot.hp_mult),
+      );
+      const engine = new BattleEngine(cfg, players, enemies, { seed: baseSeed + i * 31 + nIdx });
+      engine.start();
+      let safety = 0;
+      while (!engine.isEnded() && engine.state.round <= 40 && safety < 500) {
+        safety += 1;
+        if (engine.state.awaitingPlayerInput) {
+          runHeuristicPlayerTurn(engine);
+        } else {
+          break;
+        }
+      }
+      if (engine.state.winner !== 'player') {
+        cleared = false;
+        currentHps = maxHps.map(() => 0);
+        break;
+      }
+      const pUnits = engine.state.units.filter((u) => u.side === 'player');
+      currentHps = pUnits.map((u, idx) =>
+        u.alive ? u.hp : Math.max(1, Math.round(maxHps[idx] * 0.1)),
+      );
+    }
+
+    if (cleared) clears += 1;
+    hpPctSum +=
+      currentHps.reduce((sum, hp, idx) => sum + hp / maxHps[idx], 0) / maxHps.length;
+  }
+
+  return {
+    stageId,
+    tier,
+    level,
+    runs,
+    clearRate: clears / runs,
+    avgRemainingHpPct: hpPctSum / runs,
+  };
+}
+

@@ -464,7 +464,7 @@
       "fixed": false,
       "is_boss": false,
       "can_act": true,
-      "stats": { "hp": 450, "atk": 65, "spd": 95 },
+      "stats": { "hp": 720, "atk": 320, "spd": 95 },
       "resists": { "control": 0.1, "debuff": 0.1, "displacement": 0.2 },
       "skills": [
         {
@@ -488,7 +488,7 @@
       "fixed": false,
       "is_boss": false,
       "can_act": true,
-      "stats": { "hp": 320, "atk": 55, "spd": 105 },
+      "stats": { "hp": 540, "atk": 270, "spd": 105 },
       "resists": { "control": 0.1, "debuff": 0.1, "displacement": 0.1 },
       "skills": [
         {
@@ -514,7 +514,7 @@
       "fixed": false,
       "is_boss": false,
       "can_act": true,
-      "stats": { "hp": 980, "atk": 110, "spd": 100 },
+      "stats": { "hp": 1400, "atk": 420, "spd": 100 },
       "resists": { "control": 0.3, "debuff": 0.2, "displacement": 0.5 },
       "skills": [
         {
@@ -552,7 +552,7 @@
       "fixed": false,
       "is_boss": false,
       "can_act": true,
-      "stats": { "hp": 600, "atk": 90, "spd": 98 },
+      "stats": { "hp": 900, "atk": 350, "spd": 98 },
       "resists": { "control": 0.3, "debuff": 0.2, "displacement": 0.5 },
       "skills": [
         {
@@ -576,7 +576,7 @@
       "fixed": false,
       "is_boss": false,
       "can_act": true,
-      "stats": { "hp": 820, "atk": 135, "spd": 122 },
+      "stats": { "hp": 1200, "atk": 480, "spd": 122 },
       "resists": { "control": 0.2, "debuff": 0.2, "displacement": 0.2 },
       "skills": [
         {
@@ -615,7 +615,7 @@
       "fixed": false,
       "is_boss": false,
       "can_act": true,
-      "stats": { "hp": 1450, "atk": 150, "spd": 92 },
+      "stats": { "hp": 1950, "atk": 520, "spd": 92 },
       "resists": { "control": 0.3, "debuff": 0.3, "displacement": 0.4 },
       "skills": [
         {
@@ -641,7 +641,7 @@
       "fixed": false,
       "is_boss": true,
       "can_act": true,
-      "stats": { "hp": 2200, "atk": 180, "spd": 115 },
+      "stats": { "hp": 3400, "atk": 620, "spd": 115 },
       "resists": { "control": 0.4, "debuff": 0.3, "displacement": 0.6 },
       "script": "silvermane_lieutenant",
       "skills": [
@@ -666,7 +666,7 @@
       "fixed": false,
       "is_boss": false,
       "can_act": true,
-      "stats": { "hp": 1100, "atk": 145, "spd": 116 },
+      "stats": { "hp": 1700, "atk": 540, "spd": 116 },
       "resists": { "control": 0.1, "debuff": 0.2, "displacement": 0.2 },
       "skills": [
         {
@@ -690,7 +690,7 @@
       "fixed": false,
       "is_boss": false,
       "can_act": true,
-      "stats": { "hp": 2200, "atk": 170, "spd": 90 },
+      "stats": { "hp": 3400, "atk": 650, "spd": 90 },
       "resists": { "control": 0.3, "debuff": 0.3, "displacement": 0.6 },
       "skills": [
         {
@@ -714,7 +714,7 @@
       "fixed": true,
       "is_boss": true,
       "can_act": true,
-      "stats": { "hp": 6800, "atk": 260, "spd": 110 },
+      "stats": { "hp": 12000, "atk": 1020, "spd": 110 },
       "resists": { "control": 0.5, "debuff": 0.4, "displacement": 1.0 },
       "script": "svarog",
       "skills": [
@@ -750,7 +750,7 @@
       "fixed": true,
       "is_boss": false,
       "can_act": false,
-      "stats": { "hp": 900, "atk": 0, "spd": 0 },
+      "stats": { "hp": 1600, "atk": 0, "spd": 0 },
       "resists": { "control": 1.0, "debuff": 1.0, "displacement": 1.0 },
       "skills": []
     },
@@ -762,7 +762,7 @@
       "fixed": true,
       "is_boss": false,
       "can_act": false,
-      "stats": { "hp": 1800, "atk": 0, "spd": 0 },
+      "stats": { "hp": 2800, "atk": 0, "spd": 0 },
       "resists": { "control": 1.0, "debuff": 1.0, "displacement": 1.0 },
       "script": "ice_pillar",
       "skills": []
@@ -775,7 +775,7 @@
       "fixed": true,
       "is_boss": true,
       "can_act": true,
-      "stats": { "hp": 12000, "atk": 340, "spd": 125 },
+      "stats": { "hp": 20000, "atk": 1350, "spd": 125 },
       "resists": { "control": 0.5, "debuff": 0.4, "displacement": 1.0 },
       "script": "cocolia",
       "skills": [
