@@ -218,15 +218,15 @@ export class BattleScene extends Phaser.Scene {
     // 1. 顶部状态栏（高度 64）
     drawPanel(this, safe.left + 8, 6, w - safe.left - safe.right - 16, 56, PALETTE.gold, PALETTE.panel, 0.94);
 
-    // 顶左：关卡与节点进度
+    // 顶左：关卡与节点进度（避开左上角 DEV 按钮）
     createCrispText(
       this,
-      safe.left + 20,
+      safe.left + 66,
       20,
       `${this.stageRun.stage.name} · 节点 ${this.stageRun.nodeIndex + 1}/${this.stageRun.stage.nodes.length}`,
       { fontSize: '13px', fontStyle: 'bold', color: PALETTE.goldHex },
     );
-    createCrispText(this, safe.left + 20, 40, `第 ${engine.state.round} 轮  ${this.statusBanner}`, {
+    createCrispText(this, safe.left + 66, 40, `第 ${engine.state.round} 轮  ${this.statusBanner}`, {
       fontSize: '12px',
       color: PALETTE.jadeHex,
     });
@@ -462,12 +462,15 @@ export class BattleScene extends Phaser.Scene {
             : sk.sp_cost < 0
               ? '+1SP'
               : '-1SP';
+        const shortName = sk.name.includes('·')
+          ? sk.name.split('·')[1]
+          : sk.name.split('，')[0].slice(0, 6);
         const btn = createButton(this, {
           x: bx,
           y: skillY,
           width: btnW,
           height: 58,
-          label: `${sk.name.slice(0, 4)}\n${costLabel}`,
+          label: `${shortName}\n${costLabel}`,
           fontSize: '11px',
           fillColor: isSelected
             ? PALETTE.gold
