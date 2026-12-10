@@ -14,6 +14,13 @@ import { FormationScene } from './scenes/FormationScene';
 import { CharacterDetailScene } from './scenes/CharacterDetailScene';
 import { BattleScene } from './scenes/BattleScene';
 import { audioManager } from './services/AudioManager';
+import {
+  enterFullscreen,
+  isFullscreenActive,
+  isFullscreenSupported,
+  isStandalonePwa,
+  toggleFullscreen,
+} from './services/FullscreenManager';
 import { SaveData, saveService } from './services/SaveService';
 
 let pendingSwReload = false;
@@ -100,11 +107,40 @@ function createGame(): Phaser.Game {
   // 屏蔽长按系统菜单
   window.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
-  // 首次点击解锁 iOS Safari AudioContext
+  // 首次点击解锁 iOS Safari AudioContext，并在移动端浏览器自动尝试进入全屏
+  const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+  const fsBtn = document.getElementById('fullscreen-btn') as HTMLButtonElement | null;
+  const syncFullscreenBtn = () => {
+    if (!fsBtn) return;
+    const shouldShow =
+      isFullscreenSupported() && !isStandalonePwa() && !isFullscreenActive();
+    fsBtn.hidden = !shouldShow;
+  };
+  syncFullscreenBtn();
+
+  fsBtn?.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    void toggleFullscreen().then(() => {
+      syncFullscreenBtn();
+      setTimeout(handleViewportChange, 120);
+    });
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    syncFullscreenBtn();
+    setTimeout(handleViewportChange, 120);
+  });
+
   window.addEventListener(
     'pointerdown',
     () => {
       audioManager.unlock();
+      if (isTouchDevice && isFullscreenSupported() && !isStandalonePwa() && !isFullscreenActive()) {
+        void enterFullscreen().then(() => {
+          syncFullscreenBtn();
+          setTimeout(handleViewportChange, 120);
+        });
+      }
     },
     { once: true, passive: true },
   );

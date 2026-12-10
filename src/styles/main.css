@@ -85,6 +85,27 @@ canvas {
   color: #b8c0cc;
 }
 
+#fullscreen-btn {
+  position: fixed;
+  top: calc(var(--sat) + 8px);
+  right: calc(var(--sar) + 12px);
+  z-index: 5000;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent-gold);
+  background: rgba(30, 35, 44, 0.88);
+  color: var(--accent-gold);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#fullscreen-btn:active {
+  background: rgba(42, 123, 118, 0.92);
+  color: #ffffff;
+}
+
 /* 仅拦截手机竖屏，显式放行折叠屏近方形内屏、平板与 PC 桌面端 */
 @media (pointer: coarse) and (max-aspect-ratio: 3/4) and (max-width: 540px) {
   #portrait-blocker {

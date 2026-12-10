@@ -305,7 +305,7 @@ export class BattleScene extends Phaser.Scene {
 
       const pBase = this.add.rectangle(
         px,
-        stageCenterY + 62,
+        stageCenterY + 72,
         slotW - 6,
         16,
         isMoveTarget ? PALETTE.jade : 0x202630,
@@ -316,14 +316,14 @@ export class BattleScene extends Phaser.Scene {
         pBase.setInteractive({ useHandCursor: true });
         pBase.on('pointerdown', () => this.performFreeMove(r));
       }
-      createCrispText(this, px, stageCenterY + 62, `${r}`, {
+      createCrispText(this, px, stageCenterY + 72, `${r}`, {
         fontSize: '11px',
         color: isMoveTarget ? '#FFFFFF' : PALETTE.mutedHex,
       }).setOrigin(0.5);
 
-      const eBase = this.add.rectangle(ex, stageCenterY + 62, slotW - 6, 16, 0x202630, 0.95);
+      const eBase = this.add.rectangle(ex, stageCenterY + 72, slotW - 6, 16, 0x202630, 0.95);
       eBase.setStrokeStyle(1.5, 0x454e5e);
-      createCrispText(this, ex, stageCenterY + 62, `${r}`, {
+      createCrispText(this, ex, stageCenterY + 72, `${r}`, {
         fontSize: '11px',
         color: PALETTE.mutedHex,
       }).setOrigin(0.5);
