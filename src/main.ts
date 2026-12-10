@@ -9,6 +9,10 @@ import {
 import { getRenderDpr } from './config/render';
 import { BootScene } from './scenes/BootScene';
 import { MenuScene } from './scenes/MenuScene';
+import { StageSelectScene } from './scenes/StageSelectScene';
+import { FormationScene } from './scenes/FormationScene';
+import { CharacterDetailScene } from './scenes/CharacterDetailScene';
+import { BattleScene } from './scenes/BattleScene';
 import { audioManager } from './services/AudioManager';
 import { SaveData, saveService } from './services/SaveService';
 
@@ -61,7 +65,14 @@ function createGame(): Phaser.Game {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.NO_CENTER,
     },
-    scene: [BootScene, MenuScene],
+    scene: [
+      BootScene,
+      MenuScene,
+      StageSelectScene,
+      FormationScene,
+      CharacterDetailScene,
+      BattleScene,
+    ],
   });
 
   const handleViewportChange = () => {
