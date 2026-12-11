@@ -2,9 +2,11 @@ import Phaser from 'phaser';
 
 export interface AssetManifestEntry {
   key: string;
-  type: 'image' | 'atlas' | 'audio';
+  type: 'image' | 'atlas' | 'spritesheet' | 'audio';
   url: string;
   atlasUrl?: string;
+  frameWidth?: number;
+  frameHeight?: number;
 }
 
 export interface AssetManifest {
@@ -70,6 +72,13 @@ export class AssetLoader {
         for (const item of batch) {
           if (item.type === 'image') {
             if (!scene.textures.exists(item.key)) scene.load.image(item.key, item.url);
+          } else if (item.type === 'spritesheet' && item.frameWidth && item.frameHeight) {
+            if (!scene.textures.exists(item.key)) {
+              scene.load.spritesheet(item.key, item.url, {
+                frameWidth: item.frameWidth,
+                frameHeight: item.frameHeight,
+              });
+            }
           } else if (item.type === 'atlas' && item.atlasUrl) {
             if (!scene.textures.exists(item.key)) scene.load.atlas(item.key, item.url, item.atlasUrl);
           } else if (item.type === 'audio') {
@@ -94,7 +103,10 @@ export class AssetLoader {
     if (!this.manifest || groupName === 'core') return;
     const entries = this.manifest.groups[groupName] ?? [];
     for (const item of entries) {
-      if ((item.type === 'image' || item.type === 'atlas') && scene.textures.exists(item.key)) {
+      if (
+        (item.type === 'image' || item.type === 'atlas' || item.type === 'spritesheet') &&
+        scene.textures.exists(item.key)
+      ) {
         scene.textures.remove(item.key);
       }
     }

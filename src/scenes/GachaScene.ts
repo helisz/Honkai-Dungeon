@@ -102,22 +102,30 @@ export class GachaScene extends Phaser.Scene {
         PALETTE.panelLight,
         0.88,
       );
-      createCrispText(this, cx, 134, `${'★'.repeat(lc.rarity)} ${lc.name}`, {
-        fontSize: '14px',
+      const hasArt = this.textures.exists(lc.id);
+      if (hasArt) {
+        const art = this.add.image(cx - cardW / 2 + 44, 180, lc.id);
+        art.setDisplaySize(72, 96);
+      }
+      const textX = hasArt ? cx - cardW / 2 + 88 : cx;
+      const originX = hasArt ? 0 : 0.5;
+      const wrapW = hasArt ? cardW - 96 : cardW - 18;
+      createCrispText(this, textX, 128, `${'★'.repeat(lc.rarity)} ${lc.name}`, {
+        fontSize: '13px',
         fontStyle: 'bold',
         color: RARITY_HEX[lc.rarity],
-      }).setOrigin(0.5);
-      createCrispText(this, cx, 156, `ATK +${lc.atk_lv20}   HP +${lc.hp_lv20}`, {
-        fontSize: '11px',
+      }).setOrigin(originX, 0.5);
+      createCrispText(this, textX, 148, `ATK+${lc.atk_lv20} HP+${lc.hp_lv20}`, {
+        fontSize: '10px',
         color: PALETTE.goldHex,
-      }).setOrigin(0.5);
-      createCrispText(this, cx, 198, lc.passive_desc, {
-        fontSize: '11px',
+      }).setOrigin(originX, 0.5);
+      createCrispText(this, textX, 162, lc.passive_desc, {
+        fontSize: '10px',
         color: PALETTE.textHex,
-        align: 'center',
-        wordWrap: { width: cardW - 18 },
-        lineSpacing: 4,
-      }).setOrigin(0.5);
+        align: hasArt ? 'left' : 'center',
+        wordWrap: { width: wrapW },
+        lineSpacing: 3,
+      }).setOrigin(originX, 0);
     });
 
     // 中下区：最近跃迁结果

@@ -23,6 +23,7 @@ import {
   drawRankDots,
   ELEMENT_COLORS,
   ELEMENT_LABELS,
+  getSkillIconFrame,
   PALETTE,
   PATH_LABELS,
   STATUS_LABELS,
@@ -254,9 +255,10 @@ export class BattleScene extends Phaser.Scene {
       if (this.stageRun.stage.ending_line) {
         this.showNarrativeOverlay(
           '第一章结局 · 雅利洛-VI 拂晓',
-          `${this.stageRun.stage.ending_line}\n（正式美术资产 ${this.stageRun.stage.ending_image ?? ''} 将在 Phase 3 接入）`,
+          this.stageRun.stage.ending_line,
           '查看结算',
           showFinal,
+          'ending_belobog_dawn',
         );
         return;
       }
@@ -285,19 +287,18 @@ export class BattleScene extends Phaser.Scene {
 
     // 舞台背景（分关卡懒加载实景图）
     const stageBgKey =
-      this.stageId === '1-3'
-        ? 'bg_great_mine'
-        : this.stageId === '1-4'
-          ? 'bg_everwinter_hill'
-          : 'bg_snowfield';
+      this.stageId === '1-2'
+        ? 'bg_silvermane_trench'
+        : this.stageId === '1-3'
+          ? 'bg_great_mine'
+          : this.stageId === '1-4'
+            ? 'bg_everwinter_hill'
+            : 'bg_snowfield';
     if (this.textures.exists(stageBgKey)) {
       const bgImg = this.add.image(w / 2, GAME_HEIGHT * 0.44, stageBgKey);
       const scale = Math.max(w / bgImg.width, (GAME_HEIGHT * 0.88) / bgImg.height);
       bgImg.setScale(scale);
-      if (this.stageId === '1-2') {
-        bgImg.setTint(0xc8d8ee);
-      }
-      this.add.rectangle(w / 2, GAME_HEIGHT / 2, w, GAME_HEIGHT, 0x121720, 0.28);
+      this.add.rectangle(w / 2, GAME_HEIGHT / 2, w, GAME_HEIGHT, 0x121720, 0.25);
     } else {
       const bg = this.add.graphics();
       bg.fillGradientStyle(0x1f2531, 0x1f2531, 0x2b303a, 0x26353a, 1);
@@ -554,12 +555,14 @@ export class BattleScene extends Phaser.Scene {
         const shortName = sk.name.includes('·')
           ? sk.name.split('·')[1]
           : sk.name.split('，')[0].slice(0, 6);
+        const frameIdx = getSkillIconFrame(active.configId, sk.slot);
+        const hasIcon = frameIdx !== null && this.textures.exists('skill_icons');
         const btn = createButton(this, {
           x: bx,
           y: skillY,
           width: btnW,
-          height: 58,
-          label: `${shortName}\n${costLabel}`,
+          height: 62,
+          label: hasIcon ? '' : `${shortName}\n${costLabel}`,
           fontSize: '11px',
           fillColor: isSelected
             ? PALETTE.gold
@@ -573,6 +576,21 @@ export class BattleScene extends Phaser.Scene {
           onLongPress: () => this.showSkillTooltip(sk, bx, consoleTop - 8),
           onLongPressEnd: () => this.hideSkillTooltip(),
         });
+
+        if (hasIcon && frameIdx !== null) {
+          const icon = this.add.image(0, -6, 'skill_icons', frameIdx);
+          icon.setDisplaySize(44, 44);
+          if (!usable) {
+            icon.setAlpha(0.38);
+            icon.setTint(0x7c8696);
+          }
+          const caption = createCrispText(this, 0, 21, `${shortName.slice(0, 4)} ${costLabel}`, {
+            fontSize: '9px',
+            fontStyle: 'bold',
+            color: usable ? (isSelected ? '#1E232C' : PALETTE.textHex) : '#8892A0',
+          }).setOrigin(0.5);
+          btn.add([icon, caption]);
+        }
 
         // PC 端鼠标悬停详情浮窗
         btn.on('pointerover', (ptr: Phaser.Input.Pointer) => {
@@ -721,9 +739,42 @@ export class BattleScene extends Phaser.Scene {
       frostspawn: 'enemy_frostspawn',
       ice_out_of_space: 'enemy_frostspawn',
       automaton_hound: 'enemy_hound',
+      silvermane_soldier: 'enemy_silvermane_soldier',
+      silvermane_guard_summon: 'enemy_silvermane_soldier',
+      silvermane_lieutenant: 'enemy_silvermane_lieutenant',
+      automaton_beetle: 'enemy_automaton_beetle',
+      automaton_grizzly: 'enemy_automaton_grizzly',
+      svarog: 'enemy_svarog',
+      auxiliary_robot_arm: 'enemy_robot_arm',
+      ice_pillar: 'enemy_ice_pillar',
+      cocolia: 'enemy_cocolia',
     };
     const key = enemyMap[u.configId];
     return key && this.textures.exists(key) ? key : null;
+  }
+
+  private getUnitTargetHeight(u: BattleUnit): number {
+    if (u.side === 'player') return 114;
+    switch (u.configId) {
+      case 'cocolia':
+        return 162;
+      case 'svarog':
+        return 154;
+      case 'automaton_grizzly':
+        return 134;
+      case 'silvermane_lieutenant':
+      case 'ice_out_of_space':
+        return 126;
+      case 'ice_pillar':
+        return 118;
+      case 'automaton_hound':
+      case 'automaton_beetle':
+        return 92;
+      case 'auxiliary_robot_arm':
+        return 64;
+      default:
+        return 112;
+    }
   }
 
   private drawBattleUnit(u: BattleUnit, x: number, y: number, w: number, h: number): void {
@@ -778,7 +829,7 @@ export class BattleScene extends Phaser.Scene {
       }
 
       const sp = this.add.image(0, h * 0.4, spriteKey).setOrigin(0.5, 1);
-      const targetHeight = u.configId === 'ice_out_of_space' ? 128 : u.configId === 'automaton_hound' ? 88 : 114;
+      const targetHeight = this.getUnitTargetHeight(u);
       sp.setScale(targetHeight / sp.height);
       if (u.configId === 'ice_out_of_space') {
         sp.setTint(0xb8e6ff);
@@ -1158,9 +1209,38 @@ export class BattleScene extends Phaser.Scene {
     body: string,
     btnLabel: string,
     onContinue: () => void,
+    bgKey?: string,
   ): void {
     this.children.removeAll(true);
     const w = getGameWidth();
+    if (bgKey && this.textures.exists(bgKey)) {
+      const img = this.add.image(w / 2, GAME_HEIGHT / 2, bgKey);
+      img.setScale(Math.max(w / img.width, GAME_HEIGHT / img.height));
+      this.add.rectangle(w / 2, GAME_HEIGHT / 2, w, GAME_HEIGHT, 0x0e1218, 0.35);
+      // 结局插画模式：下方半透明叙事条，保留上方完整画幅
+      drawPanel(this, w / 2 - 320, GAME_HEIGHT - 165, 640, 145, PALETTE.gold, PALETTE.panel, 0.88);
+      createCrispText(this, w / 2, GAME_HEIGHT - 140, title, {
+        fontSize: '18px',
+        fontStyle: 'bold',
+        color: PALETTE.goldHex,
+      }).setOrigin(0.5);
+      createCrispText(this, w / 2, GAME_HEIGHT - 102, body, {
+        fontSize: '14px',
+        color: PALETTE.textHex,
+        align: 'center',
+        wordWrap: { width: 580 },
+      }).setOrigin(0.5);
+      createButton(this, {
+        x: w / 2,
+        y: GAME_HEIGHT - 46,
+        width: 180,
+        height: 40,
+        label: btnLabel,
+        onClick: onContinue,
+      });
+      return;
+    }
+
     this.add.rectangle(w / 2, GAME_HEIGHT / 2, w, GAME_HEIGHT, PALETTE.bg, 1);
     drawPanel(this, w / 2 - 270, GAME_HEIGHT / 2 - 125, 540, 250, PALETTE.gold, PALETTE.panel, 0.96);
 

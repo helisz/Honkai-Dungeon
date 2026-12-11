@@ -56,6 +56,20 @@ export const STATUS_LABELS: Record<string, string> = {
   crit_dmg_up: '暴',
 };
 
+const SKILL_ICON_ROW: Record<string, number> = {
+  trailblazer: 0,
+  march7th: 1,
+  danheng: 2,
+  natasha: 3,
+};
+
+/** 对应 docs/ART_PROMPTS_READY.md 12.1 节 5×4 雪碧图帧号（0~19） */
+export function getSkillIconFrame(charId: string, slot: number): number | null {
+  const row = SKILL_ICON_ROW[charId];
+  if (row === undefined || slot < 1 || slot > 5) return null;
+  return row * 5 + (slot - 1);
+}
+
 export interface ButtonOptions {
   x: number;
   y: number;

@@ -10,6 +10,7 @@ import {
   drawRankDots,
   ELEMENT_COLORS,
   ELEMENT_LABELS,
+  getSkillIconFrame,
   PALETTE,
   PATH_LABELS,
 } from '../view/uiHelpers';
@@ -172,18 +173,24 @@ export class FormationScene extends Phaser.Scene {
         PALETTE.panelLight,
         0.85,
       );
-      drawRankDots(this, sx, bottomY + 56, sk.usable_ranks, usableHere ? PALETTE.gold : 0x778090);
-      createCrispText(this, sx, bottomY + 80, sk.name, {
-        fontSize: '12px',
+      drawRankDots(this, sx, bottomY + 52, sk.usable_ranks, usableHere ? PALETTE.gold : 0x778090);
+      const frameIdx = getSkillIconFrame(previewChar.id, sk.slot);
+      if (frameIdx !== null && this.textures.exists('skill_icons')) {
+        const ic = this.add.image(sx, bottomY + 80, 'skill_icons', frameIdx);
+        ic.setDisplaySize(38, 38);
+        if (!usableHere) ic.setAlpha(0.4);
+      }
+      createCrispText(this, sx, bottomY + 106, sk.name.includes('·') ? sk.name.split('·')[1] : sk.name.slice(0, 6), {
+        fontSize: '11px',
         fontStyle: 'bold',
         color: usableHere ? PALETTE.textHex : PALETTE.mutedHex,
       }).setOrigin(0.5);
       createCrispText(
         this,
         sx,
-        bottomY + 106,
+        bottomY + 121,
         usableHere ? '当前可用' : '站位不符',
-        { fontSize: '11px', color: usableHere ? PALETTE.jadeHex : PALETTE.dangerHex },
+        { fontSize: '10px', color: usableHere ? PALETTE.jadeHex : PALETTE.dangerHex },
       ).setOrigin(0.5);
     });
 

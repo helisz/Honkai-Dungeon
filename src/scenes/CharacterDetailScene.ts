@@ -19,6 +19,7 @@ import {
   createButton,
   drawPanel,
   ELEMENT_LABELS,
+  getSkillIconFrame,
   PALETTE,
   PATH_LABELS,
 } from '../view/uiHelpers';
@@ -323,6 +324,13 @@ export class CharacterDetailScene extends Phaser.Scene {
     charCfg.skills.forEach((sk, idx) => {
       const sy = 126 + idx * 74;
       drawPanel(this, rightX + 12, sy, rightW - 24, 66, PALETTE.panelLight, PALETTE.panelLight, 0.7);
+      const frameIdx = getSkillIconFrame(charCfg.id, sk.slot);
+      const hasIcon = frameIdx !== null && this.textures.exists('skill_icons');
+      if (hasIcon && frameIdx !== null) {
+        const ic = this.add.image(rightX + 44, sy + 33, 'skill_icons', frameIdx);
+        ic.setDisplaySize(50, 50);
+      }
+      const textX = hasIcon ? rightX + 78 : rightX + 22;
       const costText =
         sk.type === 'ultimate'
           ? '100 能量（插队）'
@@ -331,17 +339,17 @@ export class CharacterDetailScene extends Phaser.Scene {
             : '-1 SP';
       createCrispText(
         this,
-        rightX + 22,
+        textX,
         sy + 10,
-        `[${sk.slot}] ${sk.name}   ${costText}   站位:${sk.usable_ranks.join(',')}`,
-        { fontSize: '13px', fontStyle: 'bold', color: PALETTE.goldHex },
+        `[${sk.slot}] ${sk.name}  ${costText}`,
+        { fontSize: '12px', fontStyle: 'bold', color: PALETTE.goldHex },
       );
       createCrispText(
         this,
-        rightX + 22,
+        textX,
         sy + 34,
-        `目标: ${sk.target_type} (${sk.target_ranks.join(',') || '自身'})  倍率: ${(sk.multiplier * 100).toFixed(0)}%  削韧: ${sk.toughness_dmg}`,
-        { fontSize: '12px', color: PALETTE.textHex },
+        `站位:${sk.usable_ranks.join(',')} → ${sk.target_type}(${sk.target_ranks.join(',') || '自身'}) | 倍率:${(sk.multiplier * 100).toFixed(0)}% | 削韧:${sk.toughness_dmg}`,
+        { fontSize: '11px', color: PALETTE.textHex },
       );
     });
   }
