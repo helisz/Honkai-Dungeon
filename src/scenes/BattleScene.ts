@@ -52,6 +52,8 @@ export class BattleScene extends Phaser.Scene {
   private showItemPicker = false;
   private tooltipContainer?: Phaser.GameObjects.Container;
   private pauseOverlay?: Phaser.GameObjects.Container;
+  private stageContainer?: Phaser.GameObjects.Container;
+  private stageOrigin = { x: 0, y: 0 };
   private unitPositions = new Map<string, { x: number; y: number }>();
   private unitContainers = new Map<string, Phaser.GameObjects.Container>();
 
@@ -275,6 +277,7 @@ export class BattleScene extends Phaser.Scene {
     this.children.removeAll(true);
     this.tooltipContainer = undefined;
     this.pauseOverlay = undefined;
+    this.stageContainer = undefined;
     this.unitPositions.clear();
     this.unitContainers.clear();
 
@@ -286,7 +289,16 @@ export class BattleScene extends Phaser.Scene {
     const cfg = this.registry.get('gameConfig') as GameConfig;
     const save = this.registry.get('saveData') as SaveData;
 
-    // 舞台背景（分关卡懒加载实景图）
+    const consoleTop = 378;
+    const stageOriginX = Math.round(w / 2);
+    const stageOriginY = Math.round(consoleTop / 2);
+    this.stageOrigin = { x: stageOriginX, y: stageOriginY };
+
+    // 独立舞台容器（仅包含背景、站位底座与战斗单位；攻击聚焦仅缩放此容器，不影响顶部/底部 UI）
+    const stageContainer = this.add.container(stageOriginX, stageOriginY).setDepth(5);
+    this.stageContainer = stageContainer;
+
+    // 舞台背景（预留四周余量，确保轻微放大与平移不露黑边）
     const stageBgKey =
       this.stageId === '1-2'
         ? 'bg_silvermane_trench'
@@ -296,17 +308,19 @@ export class BattleScene extends Phaser.Scene {
             ? 'bg_everwinter_hill'
             : 'bg_snowfield';
     if (this.textures.exists(stageBgKey)) {
-      const bgImg = this.add.image(w / 2, GAME_HEIGHT * 0.44, stageBgKey);
-      const scale = Math.max(w / bgImg.width, (GAME_HEIGHT * 0.88) / bgImg.height);
+      const bgImg = this.add.image(0, 0, stageBgKey);
+      const scale = Math.max((w + 96) / bgImg.width, (consoleTop + 48) / bgImg.height);
       bgImg.setScale(scale);
-      this.add.rectangle(w / 2, GAME_HEIGHT / 2, w, GAME_HEIGHT, 0x121720, 0.25);
+      const bgTint = this.add.rectangle(0, 0, w + 120, consoleTop + 60, 0x121720, 0.25);
+      stageContainer.add([bgImg, bgTint]);
     } else {
       const bg = this.add.graphics();
       bg.fillGradientStyle(0x1f2531, 0x1f2531, 0x2b303a, 0x26353a, 1);
-      bg.fillRect(0, 0, w, GAME_HEIGHT);
+      bg.fillRect(-stageOriginX - 60, -stageOriginY - 30, w + 120, consoleTop + 60);
+      stageContainer.add(bg);
     }
 
-    // 1. 顶部状态栏（无背景框，文字与数字加粗放大 + 描边确保清晰）
+    // 1. 顶部状态栏（无背景框，固定在 depth 50，不随镜头缩放）
     const topStroke = { stroke: '#0B0F17', strokeThickness: 4 };
 
     // 顶左：关卡与节点进度（避开左上角 DEV 按钮）
@@ -316,13 +330,13 @@ export class BattleScene extends Phaser.Scene {
       14,
       `${this.stageRun.stage.name} · 节点 ${this.stageRun.nodeIndex + 1}/${this.stageRun.stage.nodes.length}`,
       { fontSize: '15px', fontStyle: 'bold', color: PALETTE.goldHex, ...topStroke },
-    );
+    ).setDepth(50);
     createCrispText(this, safe.left + 66, 36, `第 ${engine.state.round} 轮  ${this.statusBanner}`, {
       fontSize: '13px',
       fontStyle: 'bold',
       color: PALETTE.jadeHex,
       ...topStroke,
-    });
+    }).setDepth(50);
 
     // 顶中：行动队列 + 5 颗菱形 SP
     const centerX = Math.round(w / 2);
@@ -341,10 +355,12 @@ export class BattleScene extends Phaser.Scene {
       fontStyle: 'bold',
       color: '#FFFFFF',
       ...topStroke,
-    }).setOrigin(0.5);
+    })
+      .setOrigin(0.5)
+      .setDepth(50);
 
     // 5 颗菱形 SP 指示器（加大尺寸 + 描边）
-    const spG = this.add.graphics();
+    const spG = this.add.graphics().setDepth(50);
     const spStartX = centerX - 72;
     for (let i = 0; i < engine.state.maxSp; i++) {
       const dx = spStartX + i * 26;
@@ -377,7 +393,9 @@ export class BattleScene extends Phaser.Scene {
       color: PALETTE.goldHex,
       fontStyle: 'bold',
       ...topStroke,
-    }).setOrigin(0, 0.5);
+    })
+      .setOrigin(0, 0.5)
+      .setDepth(50);
 
     // 顶右：货币（加粗放大）
     createCrispText(
@@ -386,7 +404,9 @@ export class BattleScene extends Phaser.Scene {
       24,
       `信用点 ${save.credits}  |  星琼 ${save.stellarJade}`,
       { fontSize: '14px', fontStyle: 'bold', color: '#F5F7FA', ...topStroke },
-    ).setOrigin(1, 0.5);
+    )
+      .setOrigin(1, 0.5)
+      .setDepth(50);
 
     // 2. 中央战斗舞台（放大 1.5x 角色/敌人，贴近顶部 HUD 与底部控制台）
     const groundY = 324;
@@ -406,17 +426,18 @@ export class BattleScene extends Phaser.Scene {
       return Math.round(centerX + offsetFromCenter);
     };
 
-    // 绘制 4v4 站位底座（贴近底部控制台上方）
+    // 绘制 4v4 站位底座（放入 stageContainer，随舞台层一同缩放）
     const rankBaseY = groundY + 38;
+    const localRankBaseY = rankBaseY - stageOriginY;
     for (let r = 1; r <= 4; r++) {
-      const px = getPlayerRankX(r);
-      const ex = getEnemyRankX(r);
+      const px = getPlayerRankX(r) - stageOriginX;
+      const ex = getEnemyRankX(r) - stageOriginX;
       const isMoveTarget =
         this.inputMode.kind === 'free_move' && this.inputMode.validRanks.includes(r);
 
       const pBase = this.add.rectangle(
         px,
-        rankBaseY,
+        localRankBaseY,
         slotW - 8,
         16,
         isMoveTarget ? PALETTE.jade : 0x1a202a,
@@ -427,19 +448,21 @@ export class BattleScene extends Phaser.Scene {
         pBase.setInteractive({ useHandCursor: true });
         pBase.on('pointerdown', () => this.performFreeMove(r));
       }
-      createCrispText(this, px, rankBaseY, `${r}`, {
+      const pTxt = createCrispText(this, px, localRankBaseY, `${r}`, {
         fontSize: '12px',
         fontStyle: 'bold',
         color: isMoveTarget ? '#FFFFFF' : PALETTE.mutedHex,
       }).setOrigin(0.5);
 
-      const eBase = this.add.rectangle(ex, rankBaseY, slotW - 8, 16, 0x1a202a, 0.92);
+      const eBase = this.add.rectangle(ex, localRankBaseY, slotW - 8, 16, 0x1a202a, 0.92);
       eBase.setStrokeStyle(1.5, 0x454e5e);
-      createCrispText(this, ex, rankBaseY, `${r}`, {
+      const eTxt = createCrispText(this, ex, localRankBaseY, `${r}`, {
         fontSize: '12px',
         fontStyle: 'bold',
         color: PALETTE.mutedHex,
       }).setOrigin(0.5);
+
+      stageContainer.add([pBase, pTxt, eBase, eTxt]);
     }
 
     // 渲染所有存活单位（脚底统一对齐 groundY）
@@ -467,8 +490,11 @@ export class BattleScene extends Phaser.Scene {
       this.drawBattleUnit(u, ux, uy, boxW);
     }
 
-    // 3. 底部战术控制台（y: 378 ~ GAME_HEIGHT - safe.bottom - 6）
-    const consoleTop = 378;
+    // 3. 底部战术控制台（y: 378 ~ GAME_HEIGHT - safe.bottom - 6，固定在 depth 48~50，遮挡舞台下边界）
+    this.add
+      .rectangle(w / 2, consoleTop + (GAME_HEIGHT - consoleTop) / 2, w, GAME_HEIGHT - consoleTop, PALETTE.bg, 1)
+      .setDepth(48);
+
     const consoleH = GAME_HEIGHT - safe.bottom - consoleTop - 6;
     const totalW = w - safe.left - safe.right - 16;
     const leftW = Math.round(totalW * 0.23);
@@ -480,7 +506,7 @@ export class BattleScene extends Phaser.Scene {
     const rightX = midX + midW + 8;
 
     // 左区：当前角色面板
-    drawPanel(this, leftX, consoleTop, leftW, consoleH, PALETTE.gold, PALETTE.panel, 0.95);
+    drawPanel(this, leftX, consoleTop, leftW, consoleH, PALETTE.gold, PALETTE.panel, 0.95).setDepth(50);
     const active = engine.getActiveUnit();
     if (active && active.side === 'player') {
       const charCfg = cfg.party_characters.find((c) => c.id === active.configId);
@@ -490,26 +516,26 @@ export class BattleScene extends Phaser.Scene {
         consoleTop + 12,
         `${active.name} (${active.ranks[0]}号位)`,
         { fontSize: '15px', fontStyle: 'bold', color: PALETTE.goldHex },
-      );
+      ).setDepth(50);
       createCrispText(
         this,
         leftX + 12,
         consoleTop + 34,
         `${charCfg ? PATH_LABELS[charCfg.path] : ''} / ${ELEMENT_LABELS[active.element]}`,
         { fontSize: '12px', color: PALETTE.jadeHex },
-      );
+      ).setDepth(50);
       createCrispText(
         this,
         leftX + 12,
         consoleTop + 56,
         `HP ${active.hp}/${active.maxHp}`,
         { fontSize: '13px', color: PALETTE.textHex },
-      );
+      ).setDepth(50);
 
       // 金色终结技能量圆环
       const ringX = leftX + leftW - 38;
       const ringY = consoleTop + 44;
-      const ring = this.add.graphics();
+      const ring = this.add.graphics().setDepth(50);
       ring.lineStyle(5, 0x3b4252, 1);
       ring.strokeCircle(ringX, ringY, 22);
       const pct = Math.min(1, active.energy / cfg.game_info.ultimate_energy_max);
@@ -523,7 +549,9 @@ export class BattleScene extends Phaser.Scene {
         fontSize: '12px',
         fontStyle: 'bold',
         color: PALETTE.goldHex,
-      }).setOrigin(0.5);
+      })
+        .setOrigin(0.5)
+        .setDepth(50);
 
       const statusText =
         active.statuses.length > 0
@@ -533,11 +561,11 @@ export class BattleScene extends Phaser.Scene {
         fontSize: '11px',
         color: PALETTE.mutedHex,
         wordWrap: { width: leftW - 24 },
-      });
+      }).setDepth(50);
     }
 
     // 中区：4+1 技能栏 + 辅助按钮
-    drawPanel(this, midX, consoleTop, midW, consoleH, PALETTE.jade, PALETTE.panel, 0.95);
+    drawPanel(this, midX, consoleTop, midW, consoleH, PALETTE.jade, PALETTE.panel, 0.95).setDepth(50);
     if (active && active.side === 'player' && engine.state.awaitingPlayerInput && active.playerSkills) {
       const btnW = Math.min(82, Math.floor((midW - 44) / 5));
       const gap = 6;
@@ -553,7 +581,7 @@ export class BattleScene extends Phaser.Scene {
             this.inputMode.casterId === active.id &&
             sk.slot === 5);
 
-        drawRankDots(this, bx, skillY - 38, sk.usable_ranks, usable ? PALETTE.gold : 0x5d6575);
+        drawRankDots(this, bx, skillY - 38, sk.usable_ranks, usable ? PALETTE.gold : 0x5d6575).setDepth(50);
 
         const costLabel =
           sk.type === 'ultimate'
@@ -584,7 +612,7 @@ export class BattleScene extends Phaser.Scene {
           onClick: () => this.onSkillButtonClicked(active, sk),
           onLongPress: () => this.showSkillTooltip(sk, bx, consoleTop - 8),
           onLongPressEnd: () => this.hideSkillTooltip(),
-        });
+        }).setDepth(50);
 
         if (hasIcon && frameIdx !== null) {
           const icon = this.add.image(0, -6, 'skill_icons', frameIdx);
@@ -680,7 +708,7 @@ export class BattleScene extends Phaser.Scene {
           fillColor: b.active ? PALETTE.jade : PALETTE.panelLight,
           disabled: b.disabled,
           onClick: b.onClick,
-        });
+        }).setDepth(50);
       });
 
       if (this.showItemPicker) {
@@ -689,17 +717,17 @@ export class BattleScene extends Phaser.Scene {
     }
 
     // 右区：探索进度小地图
-    drawPanel(this, rightX, consoleTop, rightW, consoleH, PALETTE.gold, PALETTE.panel, 0.95);
+    drawPanel(this, rightX, consoleTop, rightW, consoleH, PALETTE.gold, PALETTE.panel, 0.95).setDepth(50);
     createCrispText(this, rightX + 12, consoleTop + 12, '探索进度', {
       fontSize: '13px',
       fontStyle: 'bold',
       color: PALETTE.goldHex,
-    });
+    }).setDepth(50);
 
     const nodes = this.stageRun.stage.nodes;
     const stepX = (rightW - 36) / Math.max(1, nodes.length - 1);
     const mapY = consoleTop + Math.round(consoleH * 0.56);
-    const lineG = this.add.graphics();
+    const lineG = this.add.graphics().setDepth(50);
     lineG.lineStyle(2, PALETTE.gold, 0.5);
     lineG.lineBetween(rightX + 18, mapY, rightX + rightW - 18, mapY);
 
@@ -717,23 +745,29 @@ export class BattleScene extends Phaser.Scene {
               : n.type === 'rest'
                 ? '⛺'
                 : '♛';
-      const dot = this.add.circle(
-        nx,
-        mapY,
-        isHere ? 12 : 9,
-        isHere ? PALETTE.gold : done ? PALETTE.jade : PALETTE.panelLight,
-      );
+      const dot = this.add
+        .circle(
+          nx,
+          mapY,
+          isHere ? 12 : 9,
+          isHere ? PALETTE.gold : done ? PALETTE.jade : PALETTE.panelLight,
+        )
+        .setDepth(50);
       dot.setStrokeStyle(1.5, PALETTE.gold);
       createCrispText(this, nx, mapY, icon, {
         fontSize: isHere ? '12px' : '10px',
         color: isHere ? '#1E232C' : PALETTE.textHex,
-      }).setOrigin(0.5);
+      })
+        .setOrigin(0.5)
+        .setDepth(50);
       if (isHere) {
         createCrispText(this, nx, mapY + 22, 'HERE', {
           fontSize: '9px',
           fontStyle: 'bold',
           color: PALETTE.goldHex,
-        }).setOrigin(0.5);
+        })
+          .setOrigin(0.5)
+          .setDepth(50);
       }
     });
   }
@@ -808,8 +842,12 @@ export class BattleScene extends Phaser.Scene {
           ? PALETTE.jade
           : 0x7a4242;
 
+    const stageContainer = this.stageContainer!;
+    const localX = x - this.stageOrigin.x;
+    const localGroundY = groundY - this.stageOrigin.y;
     const targetHeight = this.getUnitTargetHeight(u);
-    const unitContainer = this.add.container(x, groundY).setDepth(10);
+    const unitContainer = this.add.container(localX, localGroundY);
+    stageContainer.add(unitContainer);
     const spriteKey = this.getUnitSpriteKey(u);
 
     const onSelect = () => {
@@ -891,6 +929,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     const headY = Math.max(70, groundY - targetHeight - 8);
+    const localHeadY = headY - this.stageOrigin.y;
 
     // 状态标签
     if (u.statuses.length > 0) {
@@ -898,30 +937,29 @@ export class BattleScene extends Phaser.Scene {
         .slice(0, 4)
         .map((s) => STATUS_LABELS[s.id] ?? s.id)
         .join(' ');
-      createCrispText(this, x, headY, tags, {
+      const tagTxt = createCrispText(this, localX, localHeadY, tags, {
         fontSize: '11px',
         fontStyle: 'bold',
         color: PALETTE.goldHex,
         backgroundColor: '#161B24',
         padding: { x: 4, y: 2 },
-      })
-        .setOrigin(0.5)
-        .setDepth(25);
+      }).setOrigin(0.5);
+      stageContainer.add(tagTxt);
     }
 
     // 蓄力 Boss 韧性条
     if (u.charge) {
       const tPct = u.charge.toughness / u.charge.maxToughness;
-      const tY = Math.max(66, headY - 14);
-      const tG = this.add.graphics().setDepth(25);
+      const localTY = Math.max(66, headY - 14) - this.stageOrigin.y;
+      const tG = this.add.graphics();
       tG.fillStyle(0x2a1c1c, 1);
-      tG.fillRect(x - barW / 2, tY, barW, 9);
+      tG.fillRect(localX - barW / 2, localTY, barW, 9);
       tG.fillStyle(0xffaa33, 1);
-      tG.fillRect(x - barW / 2, tY, Math.round(barW * tPct), 9);
-      createCrispText(
+      tG.fillRect(localX - barW / 2, localTY, Math.round(barW * tPct), 9);
+      const tTxt = createCrispText(
         this,
-        x,
-        tY - 11,
+        localX,
+        localTY - 11,
         `蓄力「${u.charge.skillName}」 韧性 ${u.charge.toughness}`,
         {
           fontSize: '11px',
@@ -930,17 +968,16 @@ export class BattleScene extends Phaser.Scene {
           stroke: '#0B0F17',
           strokeThickness: 3,
         },
-      )
-        .setOrigin(0.5)
-        .setDepth(25);
+      ).setOrigin(0.5);
+      stageContainer.add([tG, tTxt]);
     }
 
     // 我方角色终结技常驻快捷插队按钮（能量满 100 高亮）
     if (u.side === 'player' && engine.canUsePlayerSkill(u.id, 5)) {
       const ultSkill = u.playerSkills!.find((s) => s.slot === 5)!;
-      createButton(this, {
-        x,
-        y: Math.max(72, headY - 18),
+      const ultBtn = createButton(this, {
+        x: localX,
+        y: Math.max(72, headY - 18) - this.stageOrigin.y,
         width: 74,
         height: 24,
         label: '★ 终结技',
@@ -948,7 +985,8 @@ export class BattleScene extends Phaser.Scene {
         fillColor: PALETTE.gold,
         textColor: '#1E232C',
         onClick: () => this.onUltimateShortcutClicked(u, ultSkill),
-      }).setDepth(30);
+      });
+      stageContainer.add(ultBtn);
     }
   }
 
@@ -1057,7 +1095,7 @@ export class BattleScene extends Phaser.Scene {
     const cfg = this.registry.get('gameConfig') as GameConfig;
     const available = cfg.items.filter((it) => (engine.state.carriedItems[it.id] ?? 0) > 0);
     const popupW = Math.max(220, available.length * 116 + 16);
-    drawPanel(this, cx - popupW / 2, y - 24, popupW, 48, PALETTE.gold, PALETTE.panel, 0.98);
+    drawPanel(this, cx - popupW / 2, y - 24, popupW, 48, PALETTE.gold, PALETTE.panel, 0.98).setDepth(60);
 
     available.forEach((it, idx) => {
       const bx = cx - popupW / 2 + 64 + idx * 114;
@@ -1081,7 +1119,7 @@ export class BattleScene extends Phaser.Scene {
           this.statusBanner = `请选择使用「${it.name}」的队友`;
           this.renderBattle();
         },
-      });
+      }).setDepth(60);
     });
   }
 
@@ -1155,8 +1193,14 @@ export class BattleScene extends Phaser.Scene {
           if (caster && casterContainer && casterContainer.active) {
             playAttackLunge(this, casterContainer, caster.side === 'player');
           }
-          if (casterPos) {
-            playActionCameraFocus(this, casterPos.x, casterPos.y, ev.isUltimate);
+          if (casterPos && this.stageContainer && this.stageContainer.active) {
+            playActionCameraFocus(
+              this,
+              this.stageContainer,
+              casterPos.x - this.stageOrigin.x,
+              casterPos.y - this.stageOrigin.y,
+              ev.isUltimate,
+            );
           }
           if (ev.isUltimate && caster) {
             audioManager.play('ultimate');

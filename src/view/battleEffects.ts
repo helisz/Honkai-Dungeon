@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, getGameWidth } from '../config/layout';
-import { createCrispText, getRenderDpr } from '../config/render';
+import { createCrispText } from '../config/render';
 import { ElementType } from '../core/config/schema';
 import { ELEMENT_COLORS, PALETTE } from './uiHelpers';
 
@@ -49,6 +49,7 @@ export function playAttackLunge(
 ): void {
   const origX = target.x;
   const dx = isPlayer ? 68 : -68;
+  target.parentContainer?.bringToTop(target);
   target.setDepth(40);
   scene.tweens.add({
     targets: target,
@@ -67,40 +68,45 @@ export function playAttackLunge(
   });
 }
 
-/** 攻击时镜头略微放大并向执行角色轻微推进，随后平滑回正 */
+/** 攻击时仅对舞台层（背景+角色）略微放大并向执行角色轻微推进，不影响顶部/底部 UI */
 export function playActionCameraFocus(
   scene: Phaser.Scene,
-  focusX: number,
-  focusY: number,
+  stageContainer: Phaser.GameObjects.Container,
+  focusLocalX: number,
+  focusLocalY: number,
   isUltimate = false,
 ): void {
-  const cam = scene.cameras.main;
-  const baseZoom = getRenderDpr();
-  const centerX = getGameWidth() / 2;
-  const centerY = GAME_HEIGHT / 2;
+  const origX = (stageContainer.getData('origX') as number | undefined) ?? stageContainer.x;
+  const origY = (stageContainer.getData('origY') as number | undefined) ?? stageContainer.y;
+  stageContainer.setData('origX', origX);
+  stageContainer.setData('origY', origY);
 
-  const targetZoom = baseZoom * (isUltimate ? 1.11 : 1.07);
-  // 轻微向行动角色靠近 28%，避免裁掉对方目标
-  const panX = centerX + (focusX - centerX) * 0.28;
-  const panY = centerY + (focusY - centerY) * 0.2;
+  const targetScale = isUltimate ? 1.11 : 1.07;
+  // 限制最大偏移量，确保放大的背景不露出黑边
+  const maxShiftX = 36;
+  const maxShiftY = 14;
+  const shiftX = Phaser.Math.Clamp(-focusLocalX * 0.16, -maxShiftX, maxShiftX);
+  const shiftY = Phaser.Math.Clamp(-focusLocalY * 0.12, -maxShiftY, maxShiftY);
 
-  scene.tweens.killTweensOf(cam);
-  const proxy = { t: 0 };
+  scene.tweens.killTweensOf(stageContainer);
+  stageContainer.setScale(1);
+  stageContainer.setPosition(origX, origY);
+
   scene.tweens.add({
-    targets: proxy,
-    t: 1,
+    targets: stageContainer,
+    scaleX: targetScale,
+    scaleY: targetScale,
+    x: origX + shiftX,
+    y: origY + shiftY,
     duration: 210,
     ease: 'Cubic.easeOut',
     hold: isUltimate ? 340 : 230,
     yoyo: true,
-    onUpdate: () => {
-      const k = proxy.t;
-      cam.setZoom(baseZoom + (targetZoom - baseZoom) * k);
-      cam.centerOn(centerX + (panX - centerX) * k, centerY + (panY - centerY) * k);
-    },
     onComplete: () => {
-      cam.setZoom(baseZoom);
-      cam.centerOn(centerX, centerY);
+      if (stageContainer.active) {
+        stageContainer.setScale(1);
+        stageContainer.setPosition(origX, origY);
+      }
     },
   });
 }
