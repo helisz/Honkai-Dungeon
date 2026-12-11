@@ -1,18 +1,39 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, getGameWidth } from './layout';
 
+const MAX_RENDER_SCALE = 3;
+let currentRenderScale = 1;
+
+/**
+ * 根据「实际显示尺寸 × devicePixelRatio」计算渲染倍率：
+ * - 手机：CSS 尺寸小但 DPR 高 → 约 2~3x
+ * - 桌面浏览器：DPR=1 但窗口很大（如 1920 宽）→ 约 2x，避免 960×540 画布被 CSS 拉伸导致模糊
+ * 以 0.25 为步长量化，避免窗口微调时频繁重建画布。
+ */
+export function computeRenderScale(gameWidth = getGameWidth()): number {
+  if (typeof window === 'undefined') return 1;
+  const dpr = window.devicePixelRatio || 1;
+  const vw = window.visualViewport?.width || window.innerWidth;
+  const vh = window.visualViewport?.height || window.innerHeight;
+  // Phaser.Scale.FIT：按宽高比适配后的实际 CSS 显示尺寸
+  const displayH = Math.min(vh, (vw * GAME_HEIGHT) / gameWidth);
+  const raw = (displayH * dpr) / GAME_HEIGHT;
+  const quantized = Math.ceil(raw * 4) / 4;
+  return Math.max(1, Math.min(MAX_RENDER_SCALE, quantized));
+}
+
+export function setRenderScale(scale: number): void {
+  currentRenderScale = scale;
+}
+
 export function getRenderDpr(): number {
-  const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-  return Math.min(dpr, 2);
+  return currentRenderScale;
 }
 
 export function getUiTextResolution(): number {
-  const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-  return Math.min(dpr, 3);
+  // 文字纹理分辨率需与相机缩放一致，才能 1:1 映射到屏幕物理像素
+  return Math.min(MAX_RENDER_SCALE, Math.ceil(currentRenderScale));
 }
-
-export const RENDER_DPR = getRenderDpr();
-export const UI_TEXT_RESOLUTION = getUiTextResolution();
 
 export function setupLogicalCamera(cam: Phaser.Cameras.Scene2D.Camera): void {
   const dpr = getRenderDpr();

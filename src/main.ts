@@ -6,7 +6,7 @@ import {
   getGameWidth,
   setGameWidth,
 } from './config/layout';
-import { getRenderDpr } from './config/render';
+import { computeRenderScale, getRenderDpr, setRenderScale } from './config/render';
 import { BootScene } from './scenes/BootScene';
 import { MenuScene } from './scenes/MenuScene';
 import { StageSelectScene } from './scenes/StageSelectScene';
@@ -59,6 +59,7 @@ function createGame(): Phaser.Game {
   const vh = window.visualViewport?.height || window.innerHeight;
   const initialWidth = computeResponsiveWidth(vw, vh);
   setGameWidth(initialWidth);
+  setRenderScale(computeRenderScale(initialWidth));
 
   const dpr = getRenderDpr();
   const game = new Phaser.Game({
@@ -70,6 +71,10 @@ function createGame(): Phaser.Game {
     pixelArt: false,
     antialias: true,
     roundPixels: true,
+    render: {
+      // 大尺寸贴图缩小显示时使用三线性 mipmap，减少锯齿与闪烁
+      mipmapFilter: 'LINEAR_MIPMAP_LINEAR',
+    },
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.NO_CENTER,
@@ -93,20 +98,31 @@ function createGame(): Phaser.Game {
     const curH = window.visualViewport?.height || window.innerHeight;
     const nextW = computeResponsiveWidth(curW, curH);
     const prevW = getGameWidth();
-    const curDpr = getRenderDpr();
+    const prevScale = getRenderDpr();
+    const nextScale = computeRenderScale(nextW);
 
-    if (Math.abs(nextW - prevW) >= 2) {
+    if (Math.abs(nextW - prevW) >= 2 || nextScale !== prevScale) {
       setGameWidth(nextW);
-      game.scale.setGameSize(Math.round(nextW * curDpr), Math.round(GAME_HEIGHT * curDpr));
+      setRenderScale(nextScale);
+      game.scale.setGameSize(Math.round(nextW * nextScale), Math.round(GAME_HEIGHT * nextScale));
       game.events.emit('game:viewportResized', { width: nextW, height: GAME_HEIGHT });
     } else {
       game.scale.refresh();
     }
   };
 
-  window.addEventListener('resize', handleViewportChange);
-  window.addEventListener('orientationchange', handleViewportChange);
-  window.visualViewport?.addEventListener('resize', handleViewportChange);
+  // 桌面拖拽窗口时会连续触发 resize，防抖后再重建画布与场景
+  let resizeTimer: number | undefined;
+  const debouncedViewportChange = () => {
+    syncVisualViewportHeight();
+    game.scale.refresh();
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(handleViewportChange, 160);
+  };
+
+  window.addEventListener('resize', debouncedViewportChange);
+  window.addEventListener('orientationchange', debouncedViewportChange);
+  window.visualViewport?.addEventListener('resize', debouncedViewportChange);
   setTimeout(handleViewportChange, 150);
 
   // 屏蔽长按系统菜单
