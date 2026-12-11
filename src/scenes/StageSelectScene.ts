@@ -3,7 +3,14 @@ import { GAME_HEIGHT, getGameWidth, getSafeAreaInsets } from '../config/layout';
 import { createCrispText, setupLogicalCamera } from '../config/render';
 import { GameConfig, StageConfig } from '../core/config/schema';
 import { SaveData, saveService } from '../services/SaveService';
-import { createButton, drawPanel, PALETTE } from '../view/uiHelpers';
+import {
+  createButton,
+  drawDivider,
+  drawPanel,
+  drawSceneBackdrop,
+  drawTopBar,
+  PALETTE,
+} from '../view/uiHelpers';
 
 export class StageSelectScene extends Phaser.Scene {
   private selectedStageId = '1-1';
@@ -22,7 +29,7 @@ export class StageSelectScene extends Phaser.Scene {
 
   create(): void {
     setupLogicalCamera(this.cameras.main);
-    this.cameras.main.setBackgroundColor('#2B303A');
+    this.cameras.main.setBackgroundColor('#11161F');
     this.renderUi();
 
     this.game.events.on('game:viewportResized', this.handleResize, this);
@@ -52,46 +59,55 @@ export class StageSelectScene extends Phaser.Scene {
     const cfg = this.registry.get('gameConfig') as GameConfig;
     const save = this.registry.get('saveData') as SaveData;
 
-    // 顶栏
-    drawPanel(this, safe.left + 12, 12, w - safe.left - safe.right - 24, 52, PALETTE.gold, PALETTE.panel);
-    createButton(this, {
-      x: safe.left + 72,
-      y: 38,
-      width: 96,
-      height: 36,
-      label: '← 返回',
-      fillColor: PALETTE.panelLight,
-      onClick: () => this.scene.start('MenuScene'),
+    drawSceneBackdrop(this, w, 'bg_camp', 0.62);
+
+    // 统一锻铁黄铜顶栏
+    drawTopBar(this, {
+      width: w,
+      safeLeft: safe.left,
+      safeRight: safe.right,
+      title: '贝洛伯格探索路线图',
+      subtitle: '第一章 · 于枯索的冬夜里',
+      onBack: () => this.scene.start('MenuScene'),
+      badges: [
+        { label: '信用点', value: `${save.credits}`, accent: PALETTE.gold, valueColor: PALETTE.goldBrightHex },
+        { label: '星琼', value: `${save.stellarJade}`, accent: PALETTE.frost, valueColor: PALETTE.frostHex },
+        { label: '上限', value: `Lv.${save.levelCap}`, accent: PALETTE.jade, valueColor: PALETTE.jadeHex },
+      ],
     });
-    createCrispText(this, safe.left + 140, 38, '贝洛伯格探索路线图（第一章）', {
-      fontSize: '18px',
-      fontStyle: 'bold',
-      color: PALETTE.goldHex,
-    }).setOrigin(0, 0.5);
-    createCrispText(
-      this,
-      w - safe.right - 28,
-      38,
-      `信用点 ${save.credits}   |   星琼 ${save.stellarJade}   |   上限 Lv.${save.levelCap}`,
-      { fontSize: '13px', color: PALETTE.textHex },
-    ).setOrigin(1, 0.5);
 
     // 左侧 4 节点路线图
     const mapX = safe.left + 16;
-    const mapW = Math.round((w - safe.left - safe.right) * 0.52);
-    drawPanel(this, mapX, 76, mapW, GAME_HEIGHT - safe.bottom - 92, PALETTE.jade, PALETTE.panel, 0.9);
+    const mapW = Math.round((w - safe.left - safe.right) * 0.51);
+    const panelY = 68;
+    const panelH = GAME_HEIGHT - safe.bottom - panelY - 14;
+    drawPanel(this, mapX, panelY, mapW, panelH, PALETTE.gold, PALETTE.panelDark, 0.88);
+
+    createCrispText(this, mapX + 18, panelY + 20, '✦ 远征推进航线', {
+      fontSize: '13px',
+      fontStyle: 'bold',
+      color: PALETTE.frostHex,
+    });
 
     const nodePositions = [
-      { x: mapX + mapW * 0.22, y: 390 },
-      { x: mapX + mapW * 0.42, y: 295 },
-      { x: mapX + mapW * 0.62, y: 205 },
-      { x: mapX + mapW * 0.80, y: 130 },
+      { x: mapX + mapW * 0.23, y: 416 },
+      { x: mapX + mapW * 0.42, y: 318 },
+      { x: mapX + mapW * 0.62, y: 222 },
+      { x: mapX + mapW * 0.80, y: 138 },
     ];
 
-    // 路线连线
+    // 路线发光连线（外光晕 + 主黄铜线）
     const line = this.add.graphics();
-    line.lineStyle(4, PALETTE.gold, 0.55);
     for (let i = 0; i < nodePositions.length - 1; i++) {
+      const nextUnlocked = this.isStageUnlocked(i + 1, cfg, save);
+      line.lineStyle(8, nextUnlocked ? PALETTE.frost : 0x2a3342, nextUnlocked ? 0.16 : 0.25);
+      line.lineBetween(
+        nodePositions[i].x,
+        nodePositions[i].y,
+        nodePositions[i + 1].x,
+        nodePositions[i + 1].y,
+      );
+      line.lineStyle(2.5, nextUnlocked ? PALETTE.gold : 0x4b5566, nextUnlocked ? 0.85 : 0.5);
       line.lineBetween(
         nodePositions[i].x,
         nodePositions[i].y,
@@ -106,15 +122,21 @@ export class StageSelectScene extends Phaser.Scene {
       const cleared = save.clearedStages.includes(st.id);
       const selected = st.id === this.selectedStageId;
 
+      if (selected) {
+        const glow = this.add.graphics();
+        glow.lineStyle(3, PALETTE.goldBright, 0.45);
+        glow.strokeRect(pos.x - 81, pos.y - 33, 162, 66);
+      }
+
       createButton(this, {
         x: pos.x,
         y: pos.y,
-        width: 146,
-        height: 54,
+        width: 152,
+        height: 56,
         label: `${st.id}${cleared ? ' ✓' : ''}\n${st.name.replace(`${st.id} `, '')}`,
         fontSize: '13px',
-        fillColor: selected ? PALETTE.jade : PALETTE.panelLight,
-        strokeColor: selected ? PALETTE.gold : unlocked ? PALETTE.jade : 0x555e6d,
+        fillColor: selected ? PALETTE.jade : cleared ? 0x1e3238 : PALETTE.panelLight,
+        strokeColor: selected ? PALETTE.goldBright : unlocked ? PALETTE.gold : 0x4b5566,
         disabled: !unlocked,
         onClick: () => {
           this.selectedStageId = st.id;
@@ -125,25 +147,29 @@ export class StageSelectScene extends Phaser.Scene {
 
     // 右侧任务简报与道具携带
     const rightX = mapX + mapW + 14;
-    const rightW = w - safe.right - rightX - 14;
+    const rightW = w - safe.right - rightX - 16;
     const stage: StageConfig =
       cfg.stages.find((s) => s.id === this.selectedStageId) ?? cfg.stages[0];
     const isCleared = save.clearedStages.includes(stage.id);
 
-    drawPanel(this, rightX, 76, rightW, GAME_HEIGHT - safe.bottom - 92, PALETTE.gold, PALETTE.panel, 0.94);
+    drawPanel(this, rightX, panelY, rightW, panelH, PALETTE.gold, PALETTE.panelDark, 0.92);
 
-    createCrispText(this, rightX + 18, 94, stage.name, {
+    createCrispText(this, rightX + 18, panelY + 18, stage.name, {
       fontSize: '20px',
       fontStyle: 'bold',
-      color: PALETTE.goldHex,
+      color: PALETTE.goldBrightHex,
+      stroke: '#090D14',
+      strokeThickness: 3,
     });
 
-    createCrispText(this, rightX + 18, 124, stage.opening_narration, {
-      fontSize: '13px',
+    createCrispText(this, rightX + 18, panelY + 48, stage.opening_narration, {
+      fontSize: '12px',
       color: PALETTE.textHex,
       wordWrap: { width: rightW - 36 },
       lineSpacing: 5,
     });
+
+    drawDivider(this, rightX + 18, panelY + 112, rightW - 36, PALETTE.gold, 0.45);
 
     const nodeSummary = stage.nodes
       .map((n) =>
@@ -162,7 +188,7 @@ export class StageSelectScene extends Phaser.Scene {
     createCrispText(
       this,
       rightX + 18,
-      196,
+      panelY + 124,
       `节点序列（${stage.nodes.length} 格）：${nodeSummary}\n` +
         `敌人参考等级：Lv.${stage.enemy_level}   |   首通解锁上限：Lv.${stage.unlock_level_cap}\n` +
         `${isCleared ? '重复通关奖励' : '首通奖励'}：${
@@ -178,13 +204,15 @@ export class StageSelectScene extends Phaser.Scene {
       },
     );
 
+    drawDivider(this, rightX + 18, panelY + 216, rightW - 36, PALETTE.ironBorder, 0.7);
+
     // 携带道具区（最多 4 个）
     const totalCarried = this.getTotalCarried();
     createCrispText(
       this,
       rightX + 18,
-      292,
-      `出征携带道具（${totalCarried} / ${cfg.game_info.max_items_carried}）：`,
+      panelY + 226,
+      `出征携带补给（${totalCarried} / ${cfg.game_info.max_items_carried}）：`,
       { fontSize: '13px', color: PALETTE.jadeHex, fontStyle: 'bold' },
     );
 

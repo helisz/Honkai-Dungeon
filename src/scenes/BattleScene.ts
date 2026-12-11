@@ -22,6 +22,7 @@ import {
   createButton,
   drawPanel,
   drawRankDots,
+  drawSceneBackdrop,
   ELEMENT_COLORS,
   ELEMENT_LABELS,
   getSkillIconFrame,
@@ -320,7 +321,10 @@ export class BattleScene extends Phaser.Scene {
       stageContainer.add(bg);
     }
 
-    // 1. 顶部状态栏（无背景框，固定在 depth 50，不随镜头缩放）
+    // 1. 顶部状态栏（无背景框，仅顶部柔和渐变压暗确保亮雪背景清晰，固定在 depth 50）
+    const topScrim = this.add.graphics().setDepth(46);
+    topScrim.fillGradientStyle(0x070a10, 0x070a10, 0x070a10, 0x070a10, 0.56, 0.56, 0, 0);
+    topScrim.fillRect(0, 0, w, 72);
     const topStroke = { stroke: '#0B0F17', strokeThickness: 4 };
 
     // 顶左：关卡与节点进度（避开左上角 DEV 按钮）
@@ -491,64 +495,96 @@ export class BattleScene extends Phaser.Scene {
     }
 
     // 3. 底部战术控制台（y: 378 ~ GAME_HEIGHT - safe.bottom - 6，固定在 depth 48~50，遮挡舞台下边界）
-    this.add
-      .rectangle(w / 2, consoleTop + (GAME_HEIGHT - consoleTop) / 2, w, GAME_HEIGHT - consoleTop, PALETTE.bg, 1)
-      .setDepth(48);
+    const consoleBg = this.add.graphics().setDepth(48);
+    consoleBg.fillStyle(PALETTE.panelDark, 1);
+    consoleBg.fillRect(0, consoleTop - 2, w, GAME_HEIGHT - consoleTop + 2);
+    consoleBg.lineStyle(2, PALETTE.gold, 0.85);
+    consoleBg.lineBetween(0, consoleTop - 2, w, consoleTop - 2);
+    consoleBg.lineStyle(1, PALETTE.frost, 0.22);
+    consoleBg.lineBetween(0, consoleTop, w, consoleTop);
 
     const consoleH = GAME_HEIGHT - safe.bottom - consoleTop - 6;
     const totalW = w - safe.left - safe.right - 16;
-    const leftW = Math.round(totalW * 0.23);
-    const rightW = Math.round(totalW * 0.22);
+    const leftW = Math.round(totalW * 0.25);
+    const rightW = Math.round(totalW * 0.21);
     const midW = totalW - leftW - rightW - 16;
 
     const leftX = safe.left + 8;
     const midX = leftX + leftW + 8;
     const rightX = midX + midW + 8;
 
-    // 左区：当前角色面板
-    drawPanel(this, leftX, consoleTop, leftW, consoleH, PALETTE.gold, PALETTE.panel, 0.95).setDepth(50);
+    // 左区：当前角色战术卡（黄铜肖像框 + HP 进度条 + 金色终结技能量环）
+    drawPanel(this, leftX, consoleTop + 2, leftW, consoleH - 2, PALETTE.gold, PALETTE.panel, 0.96).setDepth(50);
     const active = engine.getActiveUnit();
     if (active && active.side === 'player') {
       const charCfg = cfg.party_characters.find((c) => c.id === active.configId);
+      // 左侧黄铜小立绘肖像框
+      const portSize = 54;
+      const portX = leftX + 10;
+      const portY = consoleTop + 14;
+      drawPanel(this, portX, portY, portSize, portSize + 10, PALETTE.gold, PALETTE.panelDark, 0.96).setDepth(50);
+      const portKey = `char_${active.configId}_battle`;
+      if (this.textures.exists(portKey)) {
+        const sp = this.add.image(portX + portSize / 2, portY + portSize + 6, portKey).setOrigin(0.5, 1).setDepth(50);
+        sp.setScale(Math.min((portSize - 6) / sp.width, (portSize + 2) / sp.height));
+      }
+
+      const infoX = portX + portSize + 8;
       createCrispText(
         this,
-        leftX + 12,
-        consoleTop + 12,
-        `${active.name} (${active.ranks[0]}号位)`,
-        { fontSize: '15px', fontStyle: 'bold', color: PALETTE.goldHex },
+        infoX,
+        consoleTop + 14,
+        `${active.name}`,
+        { fontSize: '15px', fontStyle: 'bold', color: PALETTE.goldBrightHex },
       ).setDepth(50);
       createCrispText(
         this,
-        leftX + 12,
+        infoX,
         consoleTop + 34,
-        `${charCfg ? PATH_LABELS[charCfg.path] : ''} / ${ELEMENT_LABELS[active.element]}`,
-        { fontSize: '12px', color: PALETTE.jadeHex },
-      ).setDepth(50);
-      createCrispText(
-        this,
-        leftX + 12,
-        consoleTop + 56,
-        `HP ${active.hp}/${active.maxHp}`,
-        { fontSize: '13px', color: PALETTE.textHex },
+        `${active.ranks[0]}号位 · ${charCfg ? PATH_LABELS[charCfg.path] : ''}/${ELEMENT_LABELS[active.element]}`,
+        { fontSize: '11px', color: PALETTE.jadeHex },
       ).setDepth(50);
 
+      // 清晰 HP 进度条
+      const hpBarX = infoX;
+      const hpBarY = consoleTop + 56;
+      const hpBarW = Math.max(60, leftW - (infoX - leftX) - 56);
+      const hpPct = Math.max(0, active.hp / active.maxHp);
+      const hpG = this.add.graphics().setDepth(50);
+      hpG.fillStyle(0x0b0f17, 0.95);
+      hpG.fillRect(hpBarX, hpBarY, hpBarW, 10);
+      hpG.fillStyle(PALETTE.hpGreen, 1);
+      hpG.fillRect(hpBarX, hpBarY, Math.round(hpBarW * hpPct), 10);
+      hpG.lineStyle(1, PALETTE.gold, 0.55);
+      hpG.strokeRect(hpBarX, hpBarY, hpBarW, 10);
+
+      createCrispText(
+        this,
+        hpBarX + hpBarW / 2,
+        hpBarY + 5,
+        `${active.hp}/${active.maxHp}`,
+        { fontSize: '9px', fontStyle: 'bold', color: '#FFFFFF', stroke: '#090D14', strokeThickness: 2 },
+      )
+        .setOrigin(0.5)
+        .setDepth(50);
+
       // 金色终结技能量圆环
-      const ringX = leftX + leftW - 38;
-      const ringY = consoleTop + 44;
+      const ringX = leftX + leftW - 28;
+      const ringY = consoleTop + 46;
       const ring = this.add.graphics().setDepth(50);
-      ring.lineStyle(5, 0x3b4252, 1);
-      ring.strokeCircle(ringX, ringY, 22);
+      ring.lineStyle(4, 0x2a3342, 1);
+      ring.strokeCircle(ringX, ringY, 19);
       const pct = Math.min(1, active.energy / cfg.game_info.ultimate_energy_max);
       if (pct > 0) {
-        ring.lineStyle(5, PALETTE.gold, 1);
+        ring.lineStyle(4, pct >= 1 ? PALETTE.goldBright : PALETTE.gold, 1);
         ring.beginPath();
-        ring.arc(ringX, ringY, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+        ring.arc(ringX, ringY, 19, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
         ring.strokePath();
       }
       createCrispText(this, ringX, ringY, `${active.energy}`, {
-        fontSize: '12px',
+        fontSize: '11px',
         fontStyle: 'bold',
-        color: PALETTE.goldHex,
+        color: pct >= 1 ? PALETTE.goldBrightHex : PALETTE.goldHex,
       })
         .setOrigin(0.5)
         .setDepth(50);
@@ -556,16 +592,16 @@ export class BattleScene extends Phaser.Scene {
       const statusText =
         active.statuses.length > 0
           ? active.statuses.map((s) => `${STATUS_LABELS[s.id] ?? s.id}(${s.duration})`).join(' ')
-          : '无异常状态';
-      createCrispText(this, leftX + 12, consoleTop + 88, statusText, {
+          : '状态正常';
+      createCrispText(this, leftX + 12, consoleTop + 92, statusText, {
         fontSize: '11px',
-        color: PALETTE.mutedHex,
+        color: active.statuses.length > 0 ? PALETTE.frostHex : PALETTE.mutedHex,
         wordWrap: { width: leftW - 24 },
       }).setDepth(50);
     }
 
     // 中区：4+1 技能栏 + 辅助按钮
-    drawPanel(this, midX, consoleTop, midW, consoleH, PALETTE.jade, PALETTE.panel, 0.95).setDepth(50);
+    drawPanel(this, midX, consoleTop + 2, midW, consoleH - 2, PALETTE.jade, PALETTE.panel, 0.96).setDepth(50);
     if (active && active.side === 'player' && engine.state.awaitingPlayerInput && active.playerSkills) {
       const btnW = Math.min(82, Math.floor((midW - 44) / 5));
       const gap = 6;
@@ -716,9 +752,17 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
-    // 右区：探索进度小地图
-    drawPanel(this, rightX, consoleTop, rightW, consoleH, PALETTE.gold, PALETTE.panel, 0.95).setDepth(50);
-    createCrispText(this, rightX + 12, consoleTop + 12, '探索进度', {
+    // 右区：探索进度小地图（带暗铁战术网格）
+    drawPanel(this, rightX, consoleTop + 2, rightW, consoleH - 2, PALETTE.gold, PALETTE.panel, 0.96).setDepth(50);
+    const gridG = this.add.graphics().setDepth(50);
+    gridG.lineStyle(1, PALETTE.frost, 0.08);
+    for (let gx = rightX + 16; gx < rightX + rightW - 8; gx += 20) {
+      gridG.lineBetween(gx, consoleTop + 32, gx, consoleTop + consoleH - 10);
+    }
+    for (let gy = consoleTop + 36; gy < consoleTop + consoleH - 8; gy += 20) {
+      gridG.lineBetween(rightX + 10, gy, rightX + rightW - 10, gy);
+    }
+    createCrispText(this, rightX + 12, consoleTop + 14, '探索进度', {
       fontSize: '13px',
       fontStyle: 'bold',
       color: PALETTE.goldHex,
@@ -728,7 +772,7 @@ export class BattleScene extends Phaser.Scene {
     const stepX = (rightW - 36) / Math.max(1, nodes.length - 1);
     const mapY = consoleTop + Math.round(consoleH * 0.56);
     const lineG = this.add.graphics().setDepth(50);
-    lineG.lineStyle(2, PALETTE.gold, 0.5);
+    lineG.lineStyle(2, PALETTE.gold, 0.6);
     lineG.lineBetween(rightX + 18, mapY, rightX + rightW - 18, mapY);
 
     nodes.forEach((n, idx) => {
@@ -1377,13 +1421,23 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    this.add.rectangle(w / 2, GAME_HEIGHT / 2, w, GAME_HEIGHT, PALETTE.bg, 1);
-    drawPanel(this, w / 2 - 270, GAME_HEIGHT / 2 - 125, 540, 250, PALETTE.gold, PALETTE.panel, 0.96);
+    const stageBgKey =
+      this.stageId === '1-2'
+        ? 'bg_silvermane_trench'
+        : this.stageId === '1-3'
+          ? 'bg_great_mine'
+          : this.stageId === '1-4'
+            ? 'bg_everwinter_hill'
+            : 'bg_snowfield';
+    drawSceneBackdrop(this, w, this.textures.exists(stageBgKey) ? stageBgKey : 'bg_camp', 0.68);
+    drawPanel(this, w / 2 - 270, GAME_HEIGHT / 2 - 125, 540, 250, PALETTE.gold, PALETTE.panelDark, 0.94);
 
     createCrispText(this, w / 2, GAME_HEIGHT / 2 - 84, title, {
       fontSize: '20px',
       fontStyle: 'bold',
-      color: PALETTE.goldHex,
+      color: PALETTE.goldBrightHex,
+      stroke: '#090D14',
+      strokeThickness: 3,
     }).setOrigin(0.5);
 
     createCrispText(this, w / 2, GAME_HEIGHT / 2 - 10, body, {
@@ -1407,8 +1461,8 @@ export class BattleScene extends Phaser.Scene {
   private showSettlementOverlay(s: StageRunSettlement): void {
     this.children.removeAll(true);
     const w = getGameWidth();
-    this.add.rectangle(w / 2, GAME_HEIGHT / 2, w, GAME_HEIGHT, PALETTE.bg, 1);
-    drawPanel(this, w / 2 - 280, GAME_HEIGHT / 2 - 155, 560, 310, PALETTE.gold, PALETTE.panel, 0.98);
+    drawSceneBackdrop(this, w, 'bg_camp', 0.72);
+    drawPanel(this, w / 2 - 280, GAME_HEIGHT / 2 - 155, 560, 310, PALETTE.gold, PALETTE.panelDark, 0.96);
 
     const header =
       s.outcome === 'victory'

@@ -1,0 +1,88 @@
+schema_version: 1
+project_id: "honkai-dungeon"
+status: approved
+platform:
+  target: web-h5-and-mobile
+  orientation: landscape
+  aspect_ratio: "16:9"
+  reference_size: [960, 540]
+  responsive_width: [960, 1440]
+  safe_area:
+    top: 8
+    right: 16
+    bottom: 8
+    left: 16
+visual:
+  theme: "雅利洛-VI 寒潮远征 · 暗黑铁艺黄铜战术地牢"
+  keywords:
+    - belobog-winter
+    - hand-drawn-ink-outline
+    - forged-iron
+    - antique-brass
+    - frost-crystal
+    - darkest-dungeon-tactical
+  mood: "冷峻、厚重、精致、高对比战术感"
+  complexity: medium
+  materials:
+    - brushed-dark-iron
+    - antique-brass-trim
+    - frost-crystal-glow
+    - dark-slate-stone
+  lighting:
+    direction: top-left
+    softness: medium
+colors:
+  primary: "#2A7B76"        # 寒玉青（主操作、行动强调）
+  secondary: "#18202C"      # 锻铁深蓝灰（面板底色）
+  accent: "#C9A66B"         # 贝洛伯格古黄铜金（边框、标题、角饰、SP）
+  accent_bright: "#EED296"  # 亮金高光（选中态、暴击、终结技）
+  frost: "#6ED6FF"          # 寒霜冰晶青（次级发光、冰属性点缀）
+  background: "#11161F"     # 深渊铁夜底色
+  warning: "#E09F3E"        # 蓄力/警戒琥珀
+  reward: "#4CD9A0"         # 治疗/达成翠绿
+  danger: "#D9534F"         # 伤害/撤退绯红
+  disabled: "#3C4454"       # 不可用灰铁
+  text_primary: "#F3F5F8"   # 高对比雪白
+  text_muted: "#9BA8BC"     # 霜灰次级文字
+typography:
+  language: zh-CN
+  font_family: "'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+  title: {size: 32, weight: 700, stroke: "#0B0F17", stroke_thickness: 5}
+  section: {size: 18, weight: 700, stroke: "#0B0F17", stroke_thickness: 3}
+  body: {size: 13, weight: 500}
+  number: {size: 15, weight: 700, stroke: "#0B0F17", stroke_thickness: 3}
+  button: {size: 14, weight: 700}
+geometry:
+  chamfer: {small: 5, panel: 8, modal: 10}
+  stroke: {hairline: 1, regular: 2, strong: 3}
+  button_height: {small: 34, regular: 44, primary: 52}
+  icon_size: {skill: 44, navigation: 24, currency: 18}
+effects:
+  shadow: "outer dark drop-shadow rgba(5, 8, 14, 0.55) + 2px bottom bevel"
+  highlight: "1px top inner specular edge (#EED296 @ 0.28 for gold, #6ED6FF @ 0.22 for frost)"
+  selected: "bright brass border (#EED296) + corner brackets + warm inner glow"
+  disabled: "desaturated iron (#323946) + 0.42 icon alpha + muted text (#788294)"
+tokens:
+  color:
+    action-primary: "#2A7B76"
+    action-primary-hover: "#359891"
+    action-danger: "#A83B3B"
+    surface-panel: "#141A24"
+    surface-panel-elevated: "#1E2736"
+    border-brass: "#C9A66B"
+    border-iron: "#3B4759"
+    text-primary: "#F3F5F8"
+  spacing:
+    xs: 4
+    sm: 8
+    md: 16
+    lg: 24
+  motion:
+    fast-ms: 120
+    normal-ms: 220
+consistency_rules:
+  - 所有页面共享「锻铁深底 + 古黄铜切角边框 + 寒霜青高光」材质语言，不再使用裸色纯平圆角矩形。
+  - 所有非战斗页面均使用实景背景图（bg_camp / 关卡雪原）叠加暗角渐晕，消除单调纯色底。
+  - 所有顶栏统一采用通栏锻铁状态条 + 黄铜底边 + 胶囊资源徽章。
+  - 战斗画面顶部 HUD 保持无框高对比描边文字，底部控制台采用暗铁黄铜一体战术栏并内嵌当前角色头像框。
+  - 按钮具备明确的默认、悬停提亮、按下反馈与禁用灰态，主操作（出征/跃迁/终结技）视觉权重显著高于次操作。

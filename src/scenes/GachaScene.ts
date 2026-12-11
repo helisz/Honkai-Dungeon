@@ -5,12 +5,18 @@ import { GameConfig } from '../core/config/schema';
 import { GachaPullItem, pullLightConeGacha } from '../core/progression/gacha';
 import { salvageUnequippedGear } from '../core/progression/economy';
 import { SaveData, saveService } from '../services/SaveService';
-import { createButton, drawPanel, PALETTE } from '../view/uiHelpers';
+import {
+  createButton,
+  drawPanel,
+  drawSceneBackdrop,
+  drawTopBar,
+  PALETTE,
+} from '../view/uiHelpers';
 
 const RARITY_COLOR: Record<3 | 4 | 5, number> = {
   3: 0x4d88d6,
   4: 0x9b66d9,
-  5: 0xd9a84e,
+  5: 0xe6b85c,
 };
 
 const RARITY_HEX: Record<3 | 4 | 5, string> = {
@@ -29,7 +35,7 @@ export class GachaScene extends Phaser.Scene {
 
   create(): void {
     setupLogicalCamera(this.cameras.main);
-    this.cameras.main.setBackgroundColor('#2B303A');
+    this.cameras.main.setBackgroundColor('#11161F');
     this.renderUi();
 
     this.game.events.on('game:viewportResized', this.handleResize, this);
@@ -50,29 +56,21 @@ export class GachaScene extends Phaser.Scene {
     const save = this.registry.get('saveData') as SaveData;
     const gachaCfg = cfg.currency_and_gacha.gacha;
 
-    // 顶栏
-    drawPanel(this, safe.left + 12, 12, w - safe.left - safe.right - 24, 52, PALETTE.gold, PALETTE.panel);
-    createButton(this, {
-      x: safe.left + 72,
-      y: 38,
-      width: 96,
-      height: 36,
-      label: '← 返回',
-      fillColor: PALETTE.panelLight,
-      onClick: () => this.scene.start('MenuScene'),
+    drawSceneBackdrop(this, w, 'bg_camp', 0.64);
+
+    drawTopBar(this, {
+      width: w,
+      safeLeft: safe.left,
+      safeRight: safe.right,
+      title: '光锥跃迁 · 星琼唤灵',
+      subtitle: '10 抽必得 4★ · 50 抽必得 5★ 光锥',
+      onBack: () => this.scene.start('MenuScene'),
+      badges: [
+        { label: '星琼', value: `${save.stellarJade}`, accent: PALETTE.frost, valueColor: PALETTE.frostHex },
+        { label: '信用点', value: `${save.credits}`, accent: PALETTE.gold, valueColor: PALETTE.goldBrightHex },
+        { label: '光锥', value: `${save.lightCones.length}`, accent: PALETTE.jade, valueColor: PALETTE.jadeHex },
+      ],
     });
-    createCrispText(this, safe.left + 140, 38, '光锥跃迁（星琼抽卡）', {
-      fontSize: '18px',
-      fontStyle: 'bold',
-      color: PALETTE.goldHex,
-    }).setOrigin(0, 0.5);
-    createCrispText(
-      this,
-      w - safe.right - 28,
-      38,
-      `星琼 ${save.stellarJade}   |   信用点 ${save.credits}   |   背包光锥 ${save.lightCones.length}`,
-      { fontSize: '13px', color: PALETTE.goldHex },
-    ).setOrigin(1, 0.5);
 
     // 卡池展示区（4 把光锥）
     const panelX = safe.left + 16;

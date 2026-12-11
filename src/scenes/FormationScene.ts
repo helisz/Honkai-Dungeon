@@ -8,6 +8,8 @@ import {
   createButton,
   drawPanel,
   drawRankDots,
+  drawSceneBackdrop,
+  drawTopBar,
   ELEMENT_COLORS,
   ELEMENT_LABELS,
   getSkillIconFrame,
@@ -24,7 +26,7 @@ export class FormationScene extends Phaser.Scene {
 
   create(): void {
     setupLogicalCamera(this.cameras.main);
-    this.cameras.main.setBackgroundColor('#2B303A');
+    this.cameras.main.setBackgroundColor('#11161F');
     this.renderUi();
 
     this.game.events.on('game:viewportResized', this.handleResize, this);
@@ -44,22 +46,19 @@ export class FormationScene extends Phaser.Scene {
     const cfg = this.registry.get('gameConfig') as GameConfig;
     const save = this.registry.get('saveData') as SaveData;
 
-    // 顶栏
-    drawPanel(this, safe.left + 12, 12, w - safe.left - safe.right - 24, 52, PALETTE.gold, PALETTE.panel);
-    createButton(this, {
-      x: safe.left + 72,
-      y: 38,
-      width: 96,
-      height: 36,
-      label: '← 返回',
-      fillColor: PALETTE.panelLight,
-      onClick: () => this.scene.start('MenuScene'),
+    drawSceneBackdrop(this, w, 'bg_camp', 0.65);
+
+    drawTopBar(this, {
+      width: w,
+      safeLeft: safe.left,
+      safeRight: safe.right,
+      title: '队伍编队与 4-3-2-1 站位',
+      subtitle: '点击两名角色即可交换站位（前排 1 号位 → 后排 4 号位）',
+      onBack: () => this.scene.start('MenuScene'),
+      badges: [
+        { label: '等级上限', value: `Lv.${save.levelCap}`, accent: PALETTE.jade, valueColor: PALETTE.jadeHex },
+      ],
     });
-    createCrispText(this, safe.left + 140, 38, '队伍编辑与 4-3-2-1 站位（点击两名角色交换位置）', {
-      fontSize: '16px',
-      fontStyle: 'bold',
-      color: PALETTE.goldHex,
-    }).setOrigin(0, 0.5);
 
     // 4-3-2-1 站位卡片（从左到右为 4号位 -> 3 -> 2 -> 1号位，对应 partyOrder[3..0]）
     const displayOrder = [3, 2, 1, 0];

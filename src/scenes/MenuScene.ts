@@ -4,7 +4,13 @@ import { createCrispText, setupLogicalCamera } from '../config/render';
 import { GameConfig } from '../core/config/schema';
 import { audioManager } from '../services/AudioManager';
 import { SaveData, saveService } from '../services/SaveService';
-import { createButton, drawPanel, PALETTE } from '../view/uiHelpers';
+import {
+  createButton,
+  drawDivider,
+  drawPanel,
+  drawSceneBackdrop,
+  PALETTE,
+} from '../view/uiHelpers';
 
 export class MenuScene extends Phaser.Scene {
   private modalContainer?: Phaser.GameObjects.Container;
@@ -15,7 +21,7 @@ export class MenuScene extends Phaser.Scene {
 
   create(): void {
     setupLogicalCamera(this.cameras.main);
-    this.cameras.main.setBackgroundColor('#2B303A');
+    this.cameras.main.setBackgroundColor('#11161F');
     this.renderUi();
 
     this.game.events.on('game:viewportResized', this.handleResize, this);
@@ -34,84 +40,179 @@ export class MenuScene extends Phaser.Scene {
     const cfg = this.registry.get('gameConfig') as GameConfig;
     const save = this.registry.get('saveData') as SaveData;
 
-    // 星穹列车雪原营地背景图
-    if (this.textures.exists('bg_camp')) {
-      const bgImg = this.add.image(w / 2, GAME_HEIGHT / 2, 'bg_camp');
-      const scale = Math.max(w / bgImg.width, GAME_HEIGHT / bgImg.height);
-      bgImg.setScale(scale);
-      this.add.rectangle(w / 2, GAME_HEIGHT / 2, w, GAME_HEIGHT, 0x161b24, 0.42);
-    } else {
-      const bg = this.add.graphics();
-      bg.fillGradientStyle(0x1f2633, 0x1f2633, 0x2b303a, 0x22383a, 1);
-      bg.fillRect(0, 0, w, GAME_HEIGHT);
-    }
+    // 1. 雅利洛-VI 雪原营地实景底图 + 暗角渐晕
+    drawSceneBackdrop(this, w, 'bg_camp', 0.42);
+
+    // 细黄铜内框饰边
     const frame = this.add.graphics();
-    frame.lineStyle(2, PALETTE.gold, 0.35);
-    frame.strokeRect(safe.left + 14, 14, w - safe.left - safe.right - 28, GAME_HEIGHT - safe.bottom - 28);
+    frame.lineStyle(1.5, PALETTE.gold, 0.35);
+    frame.strokeRect(
+      safe.left + 12,
+      12,
+      w - safe.left - safe.right - 24,
+      GAME_HEIGHT - safe.bottom - 24,
+    );
 
-    // 顶栏货币与进度
-    drawPanel(this, w - safe.right - 340, 22, 320, 42, PALETTE.gold, PALETTE.panel, 0.9);
-    createCrispText(
-      this,
-      w - safe.right - 180,
-      43,
-      `信用点 ${save.credits}   |   星琼 ${save.stellarJade}   |   上限 Lv.${save.levelCap}`,
-      { fontSize: '13px', color: PALETTE.goldHex, fontStyle: 'bold' },
-    ).setOrigin(0.5);
+    // 2. 顶部右侧胶囊货币栏
+    const badges = [
+      { label: '信用点', value: `${save.credits}`, accent: PALETTE.gold, color: PALETTE.goldBrightHex },
+      { label: '星琼', value: `${save.stellarJade}`, accent: PALETTE.frost, color: PALETTE.frostHex },
+      { label: '等级上限', value: `Lv.${save.levelCap}`, accent: PALETTE.jade, color: PALETTE.jadeHex },
+    ];
+    let cursorX = w - safe.right - 22;
+    for (let i = badges.length - 1; i >= 0; i--) {
+      const b = badges[i];
+      const pw = Math.max(106, (b.label.length + b.value.length) * 10 + 30);
+      const px = cursorX - pw;
+      drawPanel(this, px, 20, pw, 32, b.accent, PALETTE.panelDark, 0.9);
+      createCrispText(this, px + 12, 36, b.label, {
+        fontSize: '11px',
+        color: PALETTE.mutedHex,
+      }).setOrigin(0, 0.5);
+      createCrispText(this, px + pw - 12, 36, b.value, {
+        fontSize: '13px',
+        fontStyle: 'bold',
+        color: b.color,
+      }).setOrigin(1, 0.5);
+      cursorX = px - 8;
+    }
 
-    // 左侧标题徽章区
-    const leftX = safe.left + Math.max(240, w * 0.34);
-    createCrispText(this, leftX, 175, cfg.game_info.title, {
-      fontSize: '36px',
+    // 3. 左侧标题徽章与远征编队现况卡片
+    const leftX = safe.left + Math.max(255, Math.round(w * 0.34));
+    const cardW = Math.min(430, Math.round(w * 0.46));
+
+    // 顶部星轨菱形徽饰
+    const crest = this.add.graphics();
+    crest.lineStyle(1.5, PALETTE.gold, 0.75);
+    crest.lineBetween(leftX - 110, 82, leftX - 14, 82);
+    crest.lineBetween(leftX + 14, 82, leftX + 110, 82);
+    crest.fillStyle(PALETTE.goldBright, 0.95);
+    crest.fillPoints(
+      [
+        new Phaser.Geom.Point(leftX, 74),
+        new Phaser.Geom.Point(leftX + 8, 82),
+        new Phaser.Geom.Point(leftX, 90),
+        new Phaser.Geom.Point(leftX - 8, 82),
+      ],
+      true,
+    );
+
+    createCrispText(this, leftX, 122, cfg.game_info.title, {
+      fontSize: '34px',
       fontStyle: 'bold',
+      color: PALETTE.goldBrightHex,
+      stroke: '#090D14',
+      strokeThickness: 6,
+    }).setOrigin(0.5);
+
+    createCrispText(this, leftX, 158, cfg.game_info.subtitle, {
+      fontSize: '13px',
+      fontStyle: 'bold',
+      color: PALETTE.frostHex,
+      stroke: '#090D14',
+      strokeThickness: 3,
+    }).setOrigin(0.5);
+
+    drawDivider(this, leftX - cardW * 0.4, 180, cardW * 0.8, PALETTE.gold, 0.65);
+
+    // 远征章节 + 实时小队陈列卡
+    const cardX = Math.round(leftX - cardW / 2);
+    const cardY = 200;
+    const cardH = 270;
+    drawPanel(this, cardX, cardY, cardW, cardH, PALETTE.gold, PALETTE.panelDark, 0.88);
+
+    createCrispText(this, leftX, cardY + 24, '第一章 · 雅利洛-VI「于枯索的冬夜里」', {
+      fontSize: '15px',
       color: PALETTE.goldHex,
+      fontStyle: 'bold',
     }).setOrigin(0.5);
 
-    createCrispText(this, leftX, 220, cfg.game_info.subtitle, {
-      fontSize: '14px',
-      color: PALETTE.mutedHex,
-    }).setOrigin(0.5);
+    // 关卡推进进度条
+    const cleared = save.clearedStages.length;
+    const totalStages = cfg.stages.length;
+    const progW = cardW - 60;
+    const progX = leftX - progW / 2;
+    const progY = cardY + 48;
+    const progG = this.add.graphics();
+    progG.fillStyle(0x0a0e16, 0.95);
+    progG.fillRect(progX, progY, progW, 8);
+    progG.fillStyle(PALETTE.jade, 1);
+    progG.fillRect(progX, progY, Math.round((progW * cleared) / Math.max(1, totalStages)), 8);
+    progG.lineStyle(1, PALETTE.gold, 0.6);
+    progG.strokeRect(progX, progY, progW, 8);
 
-    drawPanel(this, leftX - 185, 255, 370, 120, PALETTE.jade, PALETTE.panel, 0.85);
     createCrispText(
       this,
       leftX,
-      282,
-      '第一章 · 雅利洛-VI「于枯索的冬夜里」',
-      { fontSize: '15px', color: PALETTE.jadeHex, fontStyle: 'bold' },
-    ).setOrigin(0.5);
-    createCrispText(
-      this,
-      leftX,
-      328,
-      `已通关关卡：${save.clearedStages.length} / ${cfg.stages.length}\n当前队伍：${save.partyOrder
-        .map((id) => cfg.party_characters.find((c) => c.id === id)?.name ?? id)
-        .join(' · ')}`,
-      { fontSize: '13px', color: PALETTE.textHex, align: 'center', lineSpacing: 8 },
+      cardY + 70,
+      `远征进度：已肃清 ${cleared} / ${totalStages} 关卡`,
+      { fontSize: '12px', color: PALETTE.jadeHex, fontStyle: 'bold' },
     ).setOrigin(0.5);
 
-    // 右侧 5 项主菜单入口
-    const menuX = w - safe.right - 185;
-    const buttons: Array<{ label: string; primary?: boolean; onClick: () => void }> = [
+    drawDivider(this, cardX + 24, cardY + 88, cardW - 48, PALETTE.ironBorder, 0.7);
+
+    // 4 人远征小队立绘预览（4-3-2-1 阵型顺序）
+    const displayOrder = [3, 2, 1, 0];
+    const slotW = Math.floor((cardW - 36) / 4);
+    const slotStartX = cardX + 18 + slotW / 2;
+    displayOrder.forEach((partyIdx, visualIdx) => {
+      const charId = save.partyOrder[partyIdx];
+      const charCfg = cfg.party_characters.find((c) => c.id === charId);
+      const lv = save.characters[charId]?.level ?? 1;
+      const sx = slotStartX + visualIdx * slotW;
+      const sy = cardY + 178;
+
+      drawPanel(this, sx - slotW / 2 + 4, cardY + 102, slotW - 8, 150, PALETTE.ironBorder, PALETTE.panel, 0.85);
+      createCrispText(this, sx, cardY + 114, `${partyIdx + 1}号位`, {
+        fontSize: '10px',
+        color: PALETTE.goldHex,
+        fontStyle: 'bold',
+      }).setOrigin(0.5);
+
+      const spriteKey = `char_${charId}_battle`;
+      if (this.textures.exists(spriteKey)) {
+        const sp = this.add.image(sx, sy + 24, spriteKey).setOrigin(0.5, 1);
+        sp.setScale(80 / sp.height);
+      }
+
+      createCrispText(this, sx, cardY + 216, charCfg?.name ?? charId, {
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color: PALETTE.textHex,
+      }).setOrigin(0.5);
+      createCrispText(this, sx, cardY + 234, `Lv.${lv}`, {
+        fontSize: '11px',
+        color: PALETTE.jadeHex,
+        fontStyle: 'bold',
+      }).setOrigin(0.5);
+    });
+
+    // 4. 右侧 5 项主菜单入口
+    const menuX = w - safe.right - 175;
+    const menuBtnW = 266;
+    drawPanel(this, menuX - menuBtnW / 2 - 14, 86, menuBtnW + 28, 396, PALETTE.gold, PALETTE.panelDark, 0.78);
+
+    const buttons: Array<{ label: string; primary?: boolean; gold?: boolean; onClick: () => void }> = [
       {
-        label: '出征探索 (Stage Select)',
+        label: '⚔  出征探索 · 雅利洛-VI',
         primary: true,
         onClick: () => this.scene.start('StageSelectScene'),
       },
       {
-        label: '编队站位 (Formation)',
+        label: '❖  编队站位 (4-3-2-1)',
         onClick: () => this.scene.start('FormationScene'),
       },
       {
-        label: '角色养成 (Character)',
+        label: '✦  角色养成与装备',
         onClick: () => this.scene.start('CharacterDetailScene'),
       },
       {
-        label: '光锥跃迁 (Gacha)',
+        label: '★  光锥跃迁 (星琼抽卡)',
+        gold: true,
         onClick: () => this.scene.start('GachaScene'),
       },
       {
-        label: '系统设置 / 存档导出',
+        label: '⚙  系统设置 / 存档管理',
         onClick: () => this.showSettingsModal(save),
       },
     ];
@@ -119,22 +220,23 @@ export class MenuScene extends Phaser.Scene {
     buttons.forEach((btn, idx) => {
       createButton(this, {
         x: menuX,
-        y: 120 + idx * 72,
-        width: 260,
-        height: 54,
+        y: 132 + idx * 74,
+        width: menuBtnW,
+        height: 56,
         label: btn.label,
-        fillColor: btn.primary ? PALETTE.jade : PALETTE.panelLight,
-        strokeColor: btn.primary ? PALETTE.gold : PALETTE.jade,
+        fontSize: btn.primary ? '16px' : '14px',
+        fillColor: btn.primary ? PALETTE.jade : btn.gold ? 0x6e5324 : PALETTE.panelLight,
+        strokeColor: btn.primary || btn.gold ? PALETTE.goldBright : PALETTE.ironBorder,
         onClick: btn.onClick,
       });
     });
 
     createCrispText(
       this,
-      safe.left + 26,
-      GAME_HEIGHT - safe.bottom - 24,
-      `v${cfg.game_info.version} · Phase 1b 占位可玩闭环`,
-      { fontSize: '12px', color: PALETTE.mutedHex },
+      safe.left + 24,
+      GAME_HEIGHT - safe.bottom - 22,
+      `v${cfg.game_info.version} · 雅利洛-VI 寒潮远征`,
+      { fontSize: '12px', color: PALETTE.mutedHex, stroke: '#090D14', strokeThickness: 2 },
     ).setOrigin(0, 0.5);
   }
 

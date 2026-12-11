@@ -18,6 +18,8 @@ import { SaveData, saveService } from '../services/SaveService';
 import {
   createButton,
   drawPanel,
+  drawSceneBackdrop,
+  drawTopBar,
   ELEMENT_LABELS,
   getSkillIconFrame,
   PALETTE,
@@ -43,7 +45,7 @@ export class CharacterDetailScene extends Phaser.Scene {
 
   create(): void {
     setupLogicalCamera(this.cameras.main);
-    this.cameras.main.setBackgroundColor('#2B303A');
+    this.cameras.main.setBackgroundColor('#11161F');
     this.renderUi();
 
     this.game.events.on('game:viewportResized', this.handleResize, this);
@@ -63,29 +65,20 @@ export class CharacterDetailScene extends Phaser.Scene {
     const cfg = this.registry.get('gameConfig') as GameConfig;
     const save = this.registry.get('saveData') as SaveData;
 
-    // 顶栏
-    drawPanel(this, safe.left + 12, 12, w - safe.left - safe.right - 24, 52, PALETTE.gold, PALETTE.panel);
-    createButton(this, {
-      x: safe.left + 72,
-      y: 38,
-      width: 96,
-      height: 36,
-      label: '← 返回',
-      fillColor: PALETTE.panelLight,
-      onClick: () => this.scene.start('MenuScene'),
+    drawSceneBackdrop(this, w, 'bg_camp', 0.66);
+
+    drawTopBar(this, {
+      width: w,
+      safeLeft: safe.left,
+      safeRight: safe.right,
+      title: '角色养成与装备强化',
+      subtitle: '升级角色、装配光锥与 6 件套遗器',
+      onBack: () => this.scene.start('MenuScene'),
+      badges: [
+        { label: '信用点', value: `${save.credits}`, accent: PALETTE.gold, valueColor: PALETTE.goldBrightHex },
+        { label: '等级上限', value: `Lv.${save.levelCap}`, accent: PALETTE.jade, valueColor: PALETTE.jadeHex },
+      ],
     });
-    createCrispText(this, safe.left + 140, 38, '角色养成与装备详情', {
-      fontSize: '18px',
-      fontStyle: 'bold',
-      color: PALETTE.goldHex,
-    }).setOrigin(0, 0.5);
-    createCrispText(
-      this,
-      w - safe.right - 28,
-      38,
-      `信用点 ${save.credits}   |   等级上限 Lv.${save.levelCap}`,
-      { fontSize: '13px', color: PALETTE.textHex },
-    ).setOrigin(1, 0.5);
 
     // 左侧角色切换栏
     const leftX = safe.left + 16;
