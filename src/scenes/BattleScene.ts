@@ -7,7 +7,15 @@ import { BattleEvent, BattleUnit } from '../core/battle/types';
 import { CharacterSkillConfig, GameConfig } from '../core/config/schema';
 import { StageRun, StageRunSettlement } from '../core/stage/StageRun';
 import { setBattleActiveFlag } from '../main';
+import { audioManager } from '../services/AudioManager';
 import { SaveData, saveService } from '../services/SaveService';
+import {
+  addBreathingTween,
+  playAttackLunge,
+  playHitShake,
+  playUltimateBanner,
+  playWeaponVfx,
+} from '../view/battleEffects';
 import {
   createButton,
   drawPanel,
@@ -40,7 +48,9 @@ export class BattleScene extends Phaser.Scene {
   private statusBanner = '';
   private showItemPicker = false;
   private tooltipContainer?: Phaser.GameObjects.Container;
+  private pauseOverlay?: Phaser.GameObjects.Container;
   private unitPositions = new Map<string, { x: number; y: number }>();
+  private unitContainers = new Map<string, Phaser.GameObjects.Container>();
 
   constructor() {
     super({ key: 'BattleScene' });
@@ -53,6 +63,7 @@ export class BattleScene extends Phaser.Scene {
     this.inputMode = { kind: 'idle' };
     this.statusBanner = '';
     this.showItemPicker = false;
+    this.pauseOverlay = undefined;
   }
 
   create(): void {
@@ -66,10 +77,12 @@ export class BattleScene extends Phaser.Scene {
 
     this.game.events.on('game:viewportResized', this.handleResize, this);
     this.game.events.on('dev:refillBattle', this.handleDevRefill, this);
+    this.game.events.on('game:forcePause', this.handleForcePause, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       setBattleActiveFlag(false);
       this.game.events.off('game:viewportResized', this.handleResize, this);
       this.game.events.off('dev:refillBattle', this.handleDevRefill, this);
+      this.game.events.off('game:forcePause', this.handleForcePause, this);
     });
 
     // 开场旁白
@@ -98,6 +111,39 @@ export class BattleScene extends Phaser.Scene {
     }
     this.statusBanner = '[DEV] SP 与全员终结技能量已回满';
     this.renderBattle();
+  }
+
+  private handleForcePause(reason?: string): void {
+    if (!this.engine || this.engine.isEnded() || this.pauseOverlay) return;
+    const w = getGameWidth();
+    const c = this.add.container(0, 0).setDepth(200);
+    const dim = this.add.rectangle(w / 2, GAME_HEIGHT / 2, w, GAME_HEIGHT, 0x000000, 0.72).setInteractive();
+    const panel = drawPanel(this, w / 2 - 190, GAME_HEIGHT / 2 - 80, 380, 160, PALETTE.gold, PALETTE.panel, 0.96);
+    const title = createCrispText(this, w / 2, GAME_HEIGHT / 2 - 42, '战斗已暂停', {
+      fontSize: '20px',
+      fontStyle: 'bold',
+      color: PALETTE.goldHex,
+    }).setOrigin(0.5);
+    const sub = createCrispText(
+      this,
+      w / 2,
+      GAME_HEIGHT / 2 - 10,
+      reason === 'webglcontextlost' ? '图形上下文已恢复，点击继续战斗' : '已保护当前回合状态，防止误触',
+      { fontSize: '12px', color: PALETTE.mutedHex },
+    ).setOrigin(0.5);
+    const resumeBtn = createButton(this, {
+      x: w / 2,
+      y: GAME_HEIGHT / 2 + 40,
+      width: 160,
+      height: 44,
+      label: '继续战斗',
+      onClick: () => {
+        this.pauseOverlay?.destroy(true);
+        this.pauseOverlay = undefined;
+      },
+    });
+    c.add([dim, panel, title, sub, resumeBtn]);
+    this.pauseOverlay = c;
   }
 
   // =========================================================================
@@ -200,7 +246,9 @@ export class BattleScene extends Phaser.Scene {
   private renderBattle(): void {
     this.children.removeAll(true);
     this.tooltipContainer = undefined;
+    this.pauseOverlay = undefined;
     this.unitPositions.clear();
+    this.unitContainers.clear();
 
     const engine = this.engine;
     if (!engine) return;
@@ -481,10 +529,14 @@ export class BattleScene extends Phaser.Scene {
           textColor: isSelected ? '#1E232C' : PALETTE.textHex,
           disabled: !usable,
           onClick: () => this.onSkillButtonClicked(active, sk),
+          onLongPress: () => this.showSkillTooltip(sk, bx, consoleTop - 8),
+          onLongPressEnd: () => this.hideSkillTooltip(),
         });
 
-        // 悬停/长按详情浮窗
-        btn.on('pointerover', () => this.showSkillTooltip(sk, bx, consoleTop - 8));
+        // PC 端鼠标悬停详情浮窗
+        btn.on('pointerover', (ptr: Phaser.Input.Pointer) => {
+          if (!ptr.wasTouch) this.showSkillTooltip(sk, bx, consoleTop - 8);
+        });
         btn.on('pointerout', () => this.hideSkillTooltip());
       });
 
@@ -640,7 +692,8 @@ export class BattleScene extends Phaser.Scene {
           ? PALETTE.jade
           : 0x7a4242;
 
-    const card = this.add.rectangle(x, y, w, h, PALETTE.panel, 0.92);
+    const unitContainer = this.add.container(x, y);
+    const card = this.add.rectangle(0, 0, w, h, PALETTE.panel, 0.92);
     card.setStrokeStyle(isValidTarget || isActive || isFreeMoveSwapTarget ? 3 : 1.5, borderColor);
 
     if (isValidTarget || isFreeMoveSwapTarget) {
@@ -655,8 +708,8 @@ export class BattleScene extends Phaser.Scene {
     }
 
     // 占位色块
-    this.add.circle(x, y - h * 0.15, Math.min(20, h * 0.22), ELEMENT_COLORS[u.element], 0.88);
-    createCrispText(this, x, y + h * 0.14, u.name.slice(0, 6), {
+    const avatar = this.add.circle(0, -h * 0.15, Math.min(20, h * 0.22), ELEMENT_COLORS[u.element], 0.88);
+    const nameTxt = createCrispText(this, 0, h * 0.14, u.name.slice(0, 6), {
       fontSize: '12px',
       fontStyle: 'bold',
       color: PALETTE.textHex,
@@ -664,25 +717,31 @@ export class BattleScene extends Phaser.Scene {
 
     // HP 条 + 白色护盾条
     const barW = w - 12;
-    const barY = y + h * 0.36;
+    const barY = h * 0.36;
     const hpPct = Math.max(0, u.hp / u.maxHp);
     const shieldVal = u.statuses.find((s) => s.id === 'shield')?.value ?? 0;
     const shieldPct = Math.min(1, shieldVal / u.maxHp);
 
     const barG = this.add.graphics();
     barG.fillStyle(0x141820, 1);
-    barG.fillRect(x - barW / 2, barY, barW, 8);
+    barG.fillRect(-barW / 2, barY, barW, 8);
     barG.fillStyle(u.side === 'player' ? PALETTE.hpGreen : PALETTE.hpRed, 1);
-    barG.fillRect(x - barW / 2, barY, Math.round(barW * hpPct), 8);
+    barG.fillRect(-barW / 2, barY, Math.round(barW * hpPct), 8);
     if (shieldPct > 0) {
       barG.fillStyle(PALETTE.shieldWhite, 0.95);
-      barG.fillRect(x - barW / 2, barY - 3, Math.round(barW * shieldPct), 3);
+      barG.fillRect(-barW / 2, barY - 3, Math.round(barW * shieldPct), 3);
     }
 
-    createCrispText(this, x, barY + 14, `${u.hp}/${u.maxHp}`, {
+    const hpTxt = createCrispText(this, 0, barY + 14, `${u.hp}/${u.maxHp}`, {
       fontSize: '10px',
       color: PALETTE.mutedHex,
     }).setOrigin(0.5);
+
+    unitContainer.add([card, avatar, nameTxt, barG, hpTxt]);
+    this.unitContainers.set(u.id, unitContainer);
+    if (!u.fixed) {
+      addBreathingTween(this, unitContainer, (u.ranks[0] ?? 1) + (u.side === 'enemy' ? 2 : 0));
+    }
 
     // 状态标签
     if (u.statuses.length > 0) {
@@ -896,23 +955,82 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private spawnEventPopups(events: BattleEvent[]): void {
+    const engine = this.engine;
     let offset = 0;
+    let shook = false;
+
+    const STATUS_FLOAT_TEXT: Record<string, { label: string; color: string }> = {
+      slow: { label: 'SLOWED', color: '#7CC6FF' },
+      frozen: { label: 'FROZEN!', color: '#7CE8FF' },
+      stun: { label: 'STUNNED!', color: '#FFD166' },
+      bleed: { label: 'BLEED', color: '#FF6B81' },
+      taunt: { label: 'TAUNT', color: '#C9A66B' },
+      sealed: { label: 'SEALED!', color: '#FF8A65' },
+      atk_down: { label: 'ATK DOWN', color: '#B8B8FF' },
+    };
+
     for (const ev of events) {
-      if (ev.type === 'DamageDealt') {
+      if (ev.type === 'SkillUsed') {
+        const caster = engine?.getUnit(ev.unitId);
+        const casterContainer = this.unitContainers.get(ev.unitId);
+        if (caster && casterContainer) {
+          playAttackLunge(this, casterContainer, caster.side === 'player');
+        }
+        if (ev.isUltimate && caster) {
+          audioManager.play('ultimate');
+          playUltimateBanner(this, caster.name, ev.skillName, caster.element);
+          shook = true;
+        }
+      } else if (ev.type === 'DefendExecuted') {
+        audioManager.play('shield');
+        const pos = this.unitPositions.get(ev.unitId);
+        if (pos) this.floatText(pos.x, pos.y - 38, 'DEFEND', '#DCEBFF');
+      } else if (ev.type === 'CounterTriggered') {
+        const pos = this.unitPositions.get(ev.unitId);
+        if (pos) this.floatText(pos.x, pos.y - 44, 'COUNTER!', '#FFD166');
+      } else if (ev.type === 'DamageDealt') {
         const pos = this.unitPositions.get(ev.targetId);
-        if (!pos) continue;
-        const text = ev.isCrit ? `CRIT! -${ev.damage}` : `-${ev.damage}`;
-        this.floatText(pos.x, pos.y - 30 - offset, text, ev.isCrit ? '#FFD166' : '#FF7B7B');
-        offset = (offset + 14) % 42;
+        const targetContainer = this.unitContainers.get(ev.targetId);
+        const attacker = engine?.getUnit(ev.attackerId);
+        audioManager.play(ev.isCrit ? 'crit' : 'hit');
+        if (targetContainer) {
+          playHitShake(this, targetContainer, ev.isCrit);
+        }
+        if (pos) {
+          if (ev.source === 'skill' || ev.source === 'counter') {
+            playWeaponVfx(this, pos.x, pos.y, attacker?.element ?? 'physical', ev.isCrit);
+          }
+          if (ev.isCrit && !shook) {
+            this.cameras.main.shake(120, 0.0035);
+            shook = true;
+          }
+          const text = ev.isCrit ? `CRIT! -${ev.damage}` : `-${ev.damage}`;
+          this.floatText(pos.x, pos.y - 30 - offset, text, ev.isCrit ? '#FFD166' : '#FF7B7B');
+          offset = (offset + 14) % 42;
+        }
       } else if (ev.type === 'HealApplied' && ev.amount > 0) {
+        audioManager.play('heal');
         const pos = this.unitPositions.get(ev.targetId);
         if (pos) this.floatText(pos.x, pos.y - 36, `+${ev.amount}`, '#5CF29B');
       } else if (ev.type === 'ShieldApplied') {
+        audioManager.play('shield');
         const pos = this.unitPositions.get(ev.targetId);
         if (pos) this.floatText(pos.x, pos.y - 42, `护盾 +${ev.amount}`, '#DCEBFF');
+      } else if (ev.type === 'StatusApplied') {
+        const info = STATUS_FLOAT_TEXT[ev.status];
+        const pos = this.unitPositions.get(ev.targetId);
+        if (info && pos) {
+          this.floatText(pos.x, pos.y - 48, info.label, info.color);
+        }
       } else if (ev.type === 'ChargeBroken') {
+        audioManager.play('break');
+        this.cameras.main.shake(200, 0.005);
+        shook = true;
         const pos = this.unitPositions.get(ev.unitId);
         if (pos) this.floatText(pos.x, pos.y - 54, 'BREAK!', '#FFD166');
+      } else if (ev.type === 'BattleEnded') {
+        if (ev.winner === 'player') audioManager.play('victory');
+        else if (ev.winner === 'enemy') audioManager.play('defeat');
       }
     }
   }

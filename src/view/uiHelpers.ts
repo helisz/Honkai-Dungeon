@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { createCrispText } from '../config/render';
 import { ElementType } from '../core/config/schema';
+import { audioManager } from '../services/AudioManager';
 
 export const PALETTE = {
   bg: 0x2b303a,
@@ -67,6 +68,9 @@ export interface ButtonOptions {
   textColor?: string;
   disabled?: boolean;
   onClick?: () => void;
+  /** 触屏长按（≥ 350ms）回调：触发后松手不再触发 onClick */
+  onLongPress?: () => void;
+  onLongPressEnd?: () => void;
 }
 
 export function createButton(scene: Phaser.Scene, opts: ButtonOptions): Phaser.GameObjects.Container {
@@ -94,11 +98,63 @@ export function createButton(scene: Phaser.Scene, opts: ButtonOptions): Phaser.G
   container.add([bg, txt]);
   container.setSize(opts.width, opts.height);
 
-  if (!opts.disabled && opts.onClick) {
-    container.setInteractive({ useHandCursor: true });
-    container.on('pointerover', () => drawBg(PALETTE.jadeHover));
-    container.on('pointerout', () => drawBg(fill));
-    container.on('pointerdown', () => opts.onClick?.());
+  if (opts.onLongPress || (!opts.disabled && opts.onClick)) {
+    container.setInteractive({ useHandCursor: !opts.disabled });
+    let pressTimer: Phaser.Time.TimerEvent | undefined;
+    let longPressTriggered = false;
+
+    const clearTimer = () => {
+      if (pressTimer) {
+        pressTimer.remove(false);
+        pressTimer = undefined;
+      }
+    };
+
+    if (!opts.disabled) {
+      container.on('pointerover', () => drawBg(PALETTE.jadeHover));
+      container.on('pointerout', () => {
+        drawBg(fill);
+        clearTimer();
+        if (longPressTriggered) {
+          longPressTriggered = false;
+          opts.onLongPressEnd?.();
+        }
+      });
+    } else {
+      container.on('pointerout', () => {
+        clearTimer();
+        if (longPressTriggered) {
+          longPressTriggered = false;
+          opts.onLongPressEnd?.();
+        }
+      });
+    }
+
+    container.on('pointerdown', () => {
+      longPressTriggered = false;
+      if (opts.onLongPress) {
+        pressTimer = scene.time.delayedCall(350, () => {
+          longPressTriggered = true;
+          opts.onLongPress?.();
+        });
+      } else if (!opts.disabled && opts.onClick) {
+        audioManager.play('click');
+        opts.onClick();
+      }
+    });
+
+    container.on('pointerup', () => {
+      clearTimer();
+      if (longPressTriggered) {
+        longPressTriggered = false;
+        opts.onLongPressEnd?.();
+        return;
+      }
+      if (opts.onLongPress && !opts.disabled && opts.onClick) {
+        audioManager.play('click');
+        opts.onClick();
+      }
+    });
   }
 
   return container;

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, getGameWidth, getSafeAreaInsets } from '../config/layout';
 import { createCrispText, setupLogicalCamera } from '../config/render';
 import { GameConfig } from '../core/config/schema';
+import { audioManager } from '../services/AudioManager';
 import { SaveData, saveService } from '../services/SaveService';
 import { createButton, drawPanel, PALETTE } from '../view/uiHelpers';
 
@@ -139,21 +140,41 @@ export class MenuScene extends Phaser.Scene {
     const w = getGameWidth();
     const c = this.add.container(0, 0).setDepth(100);
     const dim = this.add.rectangle(w / 2, GAME_HEIGHT / 2, w, GAME_HEIGHT, 0x000000, 0.65).setInteractive();
-    const panel = drawPanel(this, w / 2 - 230, GAME_HEIGHT / 2 - 115, 460, 230, PALETTE.gold, PALETTE.panel, 0.98);
-    const titleTxt = createCrispText(this, w / 2, GAME_HEIGHT / 2 - 80, '系统设置与存档管理 (IndexedDB)', {
+    const panel = drawPanel(this, w / 2 - 240, GAME_HEIGHT / 2 - 125, 480, 250, PALETTE.gold, PALETTE.panel, 0.98);
+    const titleTxt = createCrispText(this, w / 2, GAME_HEIGHT / 2 - 90, '系统设置与存档管理 (IndexedDB)', {
       fontSize: '18px',
       fontStyle: 'bold',
       color: PALETTE.goldHex,
     }).setOrigin(0.5);
-    const statusTxt = createCrispText(this, w / 2, GAME_HEIGHT / 2 - 36, '导出将复制 JSON 存档到剪贴板，便于备份或跨设备迁移。', {
-      fontSize: '13px',
-      color: PALETTE.mutedHex,
-    }).setOrigin(0.5);
+    const volPct = Math.round(save.settings.sfxVolume * 100);
+    const statusTxt = createCrispText(
+      this,
+      w / 2,
+      GAME_HEIGHT / 2 - 46,
+      `当前战斗音效音量：${volPct}% · 导出可复制 JSON 存档到剪贴板`,
+      { fontSize: '13px', color: PALETTE.mutedHex },
+    ).setOrigin(0.5);
+
+    const sfxBtn = createButton(this, {
+      x: w / 2 - 145,
+      y: GAME_HEIGHT / 2 + 18,
+      width: 130,
+      height: 44,
+      label: `音效: ${volPct}%`,
+      fillColor: PALETTE.panelLight,
+      onClick: () => {
+        const next = save.settings.sfxVolume <= 0.05 ? 0.5 : save.settings.sfxVolume < 0.9 ? 1 : 0;
+        save.settings.sfxVolume = next;
+        audioManager.setSfxVolume(next);
+        void saveService.save(save);
+        this.showSettingsModal(save);
+      },
+    });
 
     const exportBtn = createButton(this, {
-      x: w / 2 - 90,
-      y: GAME_HEIGHT / 2 + 16,
-      width: 160,
+      x: w / 2,
+      y: GAME_HEIGHT / 2 + 18,
+      width: 145,
       height: 44,
       label: '复制存档 JSON',
       onClick: () => {
@@ -171,16 +192,16 @@ export class MenuScene extends Phaser.Scene {
     });
 
     const closeBtn = createButton(this, {
-      x: w / 2 + 90,
-      y: GAME_HEIGHT / 2 + 16,
-      width: 140,
+      x: w / 2 + 145,
+      y: GAME_HEIGHT / 2 + 18,
+      width: 110,
       height: 44,
       label: '关闭',
       fillColor: PALETTE.panelLight,
       onClick: () => this.closeModal(),
     });
 
-    c.add([dim, panel, titleTxt, statusTxt, exportBtn, closeBtn]);
+    c.add([dim, panel, titleTxt, statusTxt, sfxBtn, exportBtn, closeBtn]);
     this.modalContainer = c;
   }
 }

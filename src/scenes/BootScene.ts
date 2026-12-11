@@ -3,6 +3,7 @@ import { GAME_HEIGHT, getGameWidth } from '../config/layout';
 import { createCrispText, setupLogicalCamera, waitForFontsReady } from '../config/render';
 import { getGameConfig } from '../core/config/loader';
 import { assetLoader } from '../services/AssetLoader';
+import { audioManager } from '../services/AudioManager';
 import { saveService } from '../services/SaveService';
 
 export class BootScene extends Phaser.Scene {
@@ -39,6 +40,7 @@ export class BootScene extends Phaser.Scene {
       await waitForFontsReady([], 1800);
       const config = getGameConfig();
       const save = await saveService.load();
+      audioManager.setSfxVolume(save.settings.sfxVolume);
       await assetLoader.loadGroup(this, 'core', (p) => {
         loadingText.setText(`正在加载核心资源... ${Math.round(p * 100)}%`);
       });
