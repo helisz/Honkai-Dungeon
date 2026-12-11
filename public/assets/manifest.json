@@ -1,11 +1,35 @@
 {
-  "version": 1,
+  "version": 2,
   "defaultFilter": "LINEAR",
   "groups": {
-    "core": [],
-    "stage-1-1": [],
-    "stage-1-2": [],
-    "stage-1-3": [],
-    "stage-1-4": []
+    "core": [
+      { "key": "bg_camp", "type": "image", "url": "./assets/core/bg_camp.webp" },
+      { "key": "char_trailblazer_battle", "type": "image", "url": "./assets/core/char_trailblazer_battle.png" },
+      { "key": "char_march7th_battle", "type": "image", "url": "./assets/core/char_march7th_battle.png" },
+      { "key": "char_danheng_battle", "type": "image", "url": "./assets/core/char_danheng_battle.png" },
+      { "key": "char_natasha_battle", "type": "image", "url": "./assets/core/char_natasha_battle.png" }
+    ],
+    "stage-1-1": [
+      { "key": "bg_snowfield", "type": "image", "url": "./assets/stages/bg_snowfield.webp" },
+      { "key": "enemy_shadewalker", "type": "image", "url": "./assets/stages/enemy_shadewalker.png" },
+      { "key": "enemy_frostspawn", "type": "image", "url": "./assets/stages/enemy_frostspawn.png" }
+    ],
+    "stage-1-2": [
+      { "key": "bg_snowfield", "type": "image", "url": "./assets/stages/bg_snowfield.webp" },
+      { "key": "enemy_hound", "type": "image", "url": "./assets/stages/enemy_hound.png" },
+      { "key": "enemy_frostspawn", "type": "image", "url": "./assets/stages/enemy_frostspawn.png" },
+      { "key": "enemy_shadewalker", "type": "image", "url": "./assets/stages/enemy_shadewalker.png" }
+    ],
+    "stage-1-3": [
+      { "key": "bg_great_mine", "type": "image", "url": "./assets/stages/bg_great_mine.webp" },
+      { "key": "enemy_hound", "type": "image", "url": "./assets/stages/enemy_hound.png" },
+      { "key": "enemy_shadewalker", "type": "image", "url": "./assets/stages/enemy_shadewalker.png" }
+    ],
+    "stage-1-4": [
+      { "key": "bg_everwinter_hill", "type": "image", "url": "./assets/stages/bg_everwinter_hill.webp" },
+      { "key": "enemy_frostspawn", "type": "image", "url": "./assets/stages/enemy_frostspawn.png" },
+      { "key": "enemy_hound", "type": "image", "url": "./assets/stages/enemy_hound.png" },
+      { "key": "enemy_shadewalker", "type": "image", "url": "./assets/stages/enemy_shadewalker.png" }
+    ]
   }
 }

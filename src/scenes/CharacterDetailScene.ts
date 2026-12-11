@@ -130,15 +130,21 @@ export class CharacterDetailScene extends Phaser.Scene {
       { fontSize: '16px', fontStyle: 'bold', color: PALETTE.goldHex },
     );
 
+    const charSpriteKey = `char_${charCfg.id}_battle`;
+    if (this.textures.exists(charSpriteKey)) {
+      const sp = this.add.image(midX + midW - 56, 164, charSpriteKey);
+      sp.setScale(94 / sp.height);
+    }
+
     createCrispText(
       this,
       midX + 16,
       124,
-      `HP: ${unit.maxHp}     ATK: ${unit.baseAtk}\n` +
-        `DEF: ${unit.baseDef}     SPD: ${unit.baseSpd}\n` +
-        `暴击率: ${(unit.critRate * 100).toFixed(1)}%   暴击伤害: ${(unit.critDmg * 100).toFixed(0)}%\n` +
-        `治疗加成: ${(unit.healBonus * 100).toFixed(0)}%   充能效率: ${(unit.energyRegenPct * 100).toFixed(1)}%`,
-      { fontSize: '13px', color: PALETTE.textHex, lineSpacing: 7 },
+      `HP: ${unit.maxHp}   ATK: ${unit.baseAtk}\n` +
+        `DEF: ${unit.baseDef}   SPD: ${unit.baseSpd}\n` +
+        `暴击: ${(unit.critRate * 100).toFixed(0)}% / ${(unit.critDmg * 100).toFixed(0)}%\n` +
+        `治疗: ${(unit.healBonus * 100).toFixed(0)}%  充能: ${(unit.energyRegenPct * 100).toFixed(0)}%`,
+      { fontSize: '12px', color: PALETTE.textHex, lineSpacing: 7 },
     );
 
     const upCost = getCharLevelUpCost(cfg, charSave.level);

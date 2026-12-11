@@ -7,6 +7,7 @@ import { BattleEvent, BattleUnit } from '../core/battle/types';
 import { CharacterSkillConfig, GameConfig } from '../core/config/schema';
 import { StageRun, StageRunSettlement } from '../core/stage/StageRun';
 import { setBattleActiveFlag } from '../main';
+import { assetLoader } from '../services/AssetLoader';
 import { audioManager } from '../services/AudioManager';
 import { SaveData, saveService } from '../services/SaveService';
 import {
@@ -85,7 +86,31 @@ export class BattleScene extends Phaser.Scene {
       this.game.events.off('game:forcePause', this.handleForcePause, this);
     });
 
-    // 开场旁白
+    // 分关卡异步懒加载背景与敌人贴图，完成后显示开场旁白
+    void this.loadStageAssetsAndBegin();
+  }
+
+  private async loadStageAssetsAndBegin(): Promise<void> {
+    const w = getGameWidth();
+    const loadingTxt = createCrispText(
+      this,
+      w / 2,
+      GAME_HEIGHT / 2,
+      `正在加载 ${this.stageRun.stage.name} 场景资源...`,
+      { fontSize: '18px', color: PALETTE.goldHex },
+    ).setOrigin(0.5);
+
+    try {
+      await assetLoader.loadGroup(this, `stage-${this.stageId}`, (p) => {
+        if (loadingTxt.active) {
+          loadingTxt.setText(`正在加载 ${this.stageRun.stage.name} 场景资源... ${Math.round(p * 100)}%`);
+        }
+      });
+    } catch {
+      // 离线或弱网时仍允许以占位图继续游玩
+    }
+
+    if (!this.scene.isActive()) return;
     this.showNarrativeOverlay(
       this.stageRun.stage.name,
       this.stageRun.stage.opening_narration,
@@ -258,10 +283,26 @@ export class BattleScene extends Phaser.Scene {
     const cfg = this.registry.get('gameConfig') as GameConfig;
     const save = this.registry.get('saveData') as SaveData;
 
-    // 舞台背景
-    const bg = this.add.graphics();
-    bg.fillGradientStyle(0x1f2531, 0x1f2531, 0x2b303a, 0x26353a, 1);
-    bg.fillRect(0, 0, w, GAME_HEIGHT);
+    // 舞台背景（分关卡懒加载实景图）
+    const stageBgKey =
+      this.stageId === '1-3'
+        ? 'bg_great_mine'
+        : this.stageId === '1-4'
+          ? 'bg_everwinter_hill'
+          : 'bg_snowfield';
+    if (this.textures.exists(stageBgKey)) {
+      const bgImg = this.add.image(w / 2, GAME_HEIGHT * 0.44, stageBgKey);
+      const scale = Math.max(w / bgImg.width, (GAME_HEIGHT * 0.88) / bgImg.height);
+      bgImg.setScale(scale);
+      if (this.stageId === '1-2') {
+        bgImg.setTint(0xc8d8ee);
+      }
+      this.add.rectangle(w / 2, GAME_HEIGHT / 2, w, GAME_HEIGHT, 0x121720, 0.28);
+    } else {
+      const bg = this.add.graphics();
+      bg.fillGradientStyle(0x1f2531, 0x1f2531, 0x2b303a, 0x26353a, 1);
+      bg.fillRect(0, 0, w, GAME_HEIGHT);
+    }
 
     // 1. 顶部状态栏（高度 64）
     drawPanel(this, safe.left + 8, 6, w - safe.left - safe.right - 16, 56, PALETTE.gold, PALETTE.panel, 0.94);
@@ -670,6 +711,21 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
+  private getUnitSpriteKey(u: BattleUnit): string | null {
+    if (u.side === 'player') {
+      const key = `char_${u.configId}_battle`;
+      return this.textures.exists(key) ? key : null;
+    }
+    const enemyMap: Record<string, string> = {
+      everwinter_shadewalker: 'enemy_shadewalker',
+      frostspawn: 'enemy_frostspawn',
+      ice_out_of_space: 'enemy_frostspawn',
+      automaton_hound: 'enemy_hound',
+    };
+    const key = enemyMap[u.configId];
+    return key && this.textures.exists(key) ? key : null;
+  }
+
   private drawBattleUnit(u: BattleUnit, x: number, y: number, w: number, h: number): void {
     const engine = this.engine!;
     const isActive = engine.state.activeUnitId === u.id;
@@ -693,37 +749,72 @@ export class BattleScene extends Phaser.Scene {
           : 0x7a4242;
 
     const unitContainer = this.add.container(x, y);
-    const card = this.add.rectangle(0, 0, w, h, PALETTE.panel, 0.92);
-    card.setStrokeStyle(isValidTarget || isActive || isFreeMoveSwapTarget ? 3 : 1.5, borderColor);
+    const spriteKey = this.getUnitSpriteKey(u);
 
-    if (isValidTarget || isFreeMoveSwapTarget) {
-      card.setInteractive({ useHandCursor: true });
-      card.on('pointerdown', () => {
-        if (isFreeMoveSwapTarget) {
-          this.performFreeMove(u.ranks[0]);
-        } else {
-          this.onTargetUnitClicked(u.id);
-        }
-      });
+    const onSelect = () => {
+      if (isFreeMoveSwapTarget) {
+        this.performFreeMove(u.ranks[0]);
+      } else {
+        this.onTargetUnitClicked(u.id);
+      }
+    };
+
+    if (spriteKey) {
+      // 地面投影与当前回合/目标高亮圈
+      const shadow = this.add.ellipse(0, h * 0.42, w * 0.85, 16, 0x000000, 0.48);
+      unitContainer.add(shadow);
+
+      if (isActive || isValidTarget || isFreeMoveSwapTarget) {
+        const ring = this.add.ellipse(
+          0,
+          h * 0.42,
+          w * 0.96,
+          20,
+          borderColor,
+          0.22,
+        );
+        ring.setStrokeStyle(2.5, borderColor, 0.95);
+        unitContainer.add(ring);
+      }
+
+      const sp = this.add.image(0, h * 0.4, spriteKey).setOrigin(0.5, 1);
+      const targetHeight = u.configId === 'ice_out_of_space' ? 128 : u.configId === 'automaton_hound' ? 88 : 114;
+      sp.setScale(targetHeight / sp.height);
+      if (u.configId === 'ice_out_of_space') {
+        sp.setTint(0xb8e6ff);
+      }
+
+      if (isValidTarget || isFreeMoveSwapTarget) {
+        sp.setInteractive({ useHandCursor: true });
+        sp.on('pointerdown', onSelect);
+      }
+      unitContainer.add(sp);
+    } else {
+      // 尚未生成立绘的 Wave 2 敌人保留风格化卡片占位
+      const card = this.add.rectangle(0, 0, w, h, PALETTE.panel, 0.92);
+      card.setStrokeStyle(isValidTarget || isActive || isFreeMoveSwapTarget ? 3 : 1.5, borderColor);
+      if (isValidTarget || isFreeMoveSwapTarget) {
+        card.setInteractive({ useHandCursor: true });
+        card.on('pointerdown', onSelect);
+      }
+      const avatar = this.add.circle(0, -h * 0.15, Math.min(20, h * 0.22), ELEMENT_COLORS[u.element], 0.88);
+      const nameTxt = createCrispText(this, 0, h * 0.14, u.name.slice(0, 6), {
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color: PALETTE.textHex,
+      }).setOrigin(0.5);
+      unitContainer.add([card, avatar, nameTxt]);
     }
 
-    // 占位色块
-    const avatar = this.add.circle(0, -h * 0.15, Math.min(20, h * 0.22), ELEMENT_COLORS[u.element], 0.88);
-    const nameTxt = createCrispText(this, 0, h * 0.14, u.name.slice(0, 6), {
-      fontSize: '12px',
-      fontStyle: 'bold',
-      color: PALETTE.textHex,
-    }).setOrigin(0.5);
-
     // HP 条 + 白色护盾条
-    const barW = w - 12;
-    const barY = h * 0.36;
+    const barW = w - 10;
+    const barY = h * 0.46;
     const hpPct = Math.max(0, u.hp / u.maxHp);
     const shieldVal = u.statuses.find((s) => s.id === 'shield')?.value ?? 0;
     const shieldPct = Math.min(1, shieldVal / u.maxHp);
 
     const barG = this.add.graphics();
-    barG.fillStyle(0x141820, 1);
+    barG.fillStyle(0x141820, 0.95);
     barG.fillRect(-barW / 2, barY, barW, 8);
     barG.fillStyle(u.side === 'player' ? PALETTE.hpGreen : PALETTE.hpRed, 1);
     barG.fillRect(-barW / 2, barY, Math.round(barW * hpPct), 8);
@@ -734,10 +825,12 @@ export class BattleScene extends Phaser.Scene {
 
     const hpTxt = createCrispText(this, 0, barY + 14, `${u.hp}/${u.maxHp}`, {
       fontSize: '10px',
-      color: PALETTE.mutedHex,
+      color: '#E6EDF3',
+      stroke: '#0D1016',
+      strokeThickness: 2,
     }).setOrigin(0.5);
 
-    unitContainer.add([card, avatar, nameTxt, barG, hpTxt]);
+    unitContainer.add([barG, hpTxt]);
     this.unitContainers.set(u.id, unitContainer);
     if (!u.fixed) {
       addBreathingTween(this, unitContainer, (u.ranks[0] ?? 1) + (u.side === 'enemy' ? 2 : 0));

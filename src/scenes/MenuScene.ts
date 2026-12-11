@@ -34,12 +34,20 @@ export class MenuScene extends Phaser.Scene {
     const cfg = this.registry.get('gameConfig') as GameConfig;
     const save = this.registry.get('saveData') as SaveData;
 
-    // 占位雪原列车营地背景装饰
-    const bg = this.add.graphics();
-    bg.fillGradientStyle(0x1f2633, 0x1f2633, 0x2b303a, 0x22383a, 1);
-    bg.fillRect(0, 0, w, GAME_HEIGHT);
-    bg.lineStyle(2, PALETTE.gold, 0.25);
-    bg.strokeRect(safe.left + 14, 14, w - safe.left - safe.right - 28, GAME_HEIGHT - safe.bottom - 28);
+    // 星穹列车雪原营地背景图
+    if (this.textures.exists('bg_camp')) {
+      const bgImg = this.add.image(w / 2, GAME_HEIGHT / 2, 'bg_camp');
+      const scale = Math.max(w / bgImg.width, GAME_HEIGHT / bgImg.height);
+      bgImg.setScale(scale);
+      this.add.rectangle(w / 2, GAME_HEIGHT / 2, w, GAME_HEIGHT, 0x161b24, 0.42);
+    } else {
+      const bg = this.add.graphics();
+      bg.fillGradientStyle(0x1f2633, 0x1f2633, 0x2b303a, 0x22383a, 1);
+      bg.fillRect(0, 0, w, GAME_HEIGHT);
+    }
+    const frame = this.add.graphics();
+    frame.lineStyle(2, PALETTE.gold, 0.35);
+    frame.strokeRect(safe.left + 14, 14, w - safe.left - safe.right - 28, GAME_HEIGHT - safe.bottom - 28);
 
     // 顶栏货币与进度
     drawPanel(this, w - safe.right - 340, 22, 320, 42, PALETTE.gold, PALETTE.panel, 0.9);

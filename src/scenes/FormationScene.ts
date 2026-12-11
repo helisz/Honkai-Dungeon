@@ -91,8 +91,15 @@ export class FormationScene extends Phaser.Scene {
         color: PALETTE.goldHex,
       }).setOrigin(0.5);
 
-      const avatar = this.add.circle(cx, cy - 22, 24, ELEMENT_COLORS[charCfg.element], 0.9);
-      avatar.setStrokeStyle(2, PALETTE.gold);
+      const spriteKey = `char_${charCfg.id}_battle`;
+      if (this.textures.exists(spriteKey)) {
+        const sp = this.add.image(cx, cy - 18, spriteKey);
+        const scale = 82 / sp.height;
+        sp.setScale(scale);
+      } else {
+        const avatar = this.add.circle(cx, cy - 22, 24, ELEMENT_COLORS[charCfg.element], 0.9);
+        avatar.setStrokeStyle(2, PALETTE.gold);
+      }
 
       createCrispText(this, cx, cy + 16, `${charCfg.name}  Lv.${charSave?.level ?? 1}`, {
         fontSize: '15px',
