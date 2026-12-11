@@ -12,8 +12,8 @@ export function addBreathingTween(
 ): void {
   scene.tweens.add({
     targets: target,
-    y: target.y - 3,
-    duration: 1350 + (phaseIndex % 4) * 140,
+    y: target.y - 4,
+    duration: 1400 + (phaseIndex % 4) * 140,
     ease: 'Sine.easeInOut',
     yoyo: true,
     repeat: -1,
@@ -21,42 +21,86 @@ export function addBreathingTween(
   });
 }
 
-/** 受击震动 + 闪光 */
+/** 受击震动（更明显，持续约 280ms） */
 export function playHitShake(
   scene: Phaser.Scene,
   target: Phaser.GameObjects.Container,
   isCrit: boolean,
 ): void {
   const origX = target.x;
-  const amp = isCrit ? 9 : 5;
+  const amp = isCrit ? 12 : 8;
   scene.tweens.add({
     targets: target,
     x: origX + amp,
-    duration: 42,
+    duration: 55,
     yoyo: true,
-    repeat: isCrit ? 3 : 2,
+    repeat: isCrit ? 4 : 3,
     onComplete: () => {
-      target.x = origX;
+      if (target.active) target.x = origX;
     },
   });
 }
 
-/** 攻击者前冲演出 */
+/** 攻击者进出冲刺演出（前冲 200ms -> 定格 180ms -> 回位 240ms，清晰可见） */
 export function playAttackLunge(
   scene: Phaser.Scene,
   target: Phaser.GameObjects.Container,
   isPlayer: boolean,
 ): void {
   const origX = target.x;
-  const dx = isPlayer ? 22 : -22;
+  const dx = isPlayer ? 68 : -68;
+  target.setDepth(40);
   scene.tweens.add({
     targets: target,
     x: origX + dx,
-    duration: 90,
-    ease: 'Quad.easeOut',
+    duration: 200,
+    ease: 'Cubic.easeOut',
+    hold: 180,
     yoyo: true,
+    completeDelay: 0,
     onComplete: () => {
-      target.x = origX;
+      if (target.active) {
+        target.x = origX;
+        target.setDepth(10);
+      }
+    },
+  });
+}
+
+/** 攻击时镜头略微放大并向执行角色轻微推进，随后平滑回正 */
+export function playActionCameraFocus(
+  scene: Phaser.Scene,
+  focusX: number,
+  focusY: number,
+  isUltimate = false,
+): void {
+  const cam = scene.cameras.main;
+  const baseZoom = getRenderDpr();
+  const centerX = getGameWidth() / 2;
+  const centerY = GAME_HEIGHT / 2;
+
+  const targetZoom = baseZoom * (isUltimate ? 1.11 : 1.07);
+  // 轻微向行动角色靠近 28%，避免裁掉对方目标
+  const panX = centerX + (focusX - centerX) * 0.28;
+  const panY = centerY + (focusY - centerY) * 0.2;
+
+  scene.tweens.killTweensOf(cam);
+  const proxy = { t: 0 };
+  scene.tweens.add({
+    targets: proxy,
+    t: 1,
+    duration: 210,
+    ease: 'Cubic.easeOut',
+    hold: isUltimate ? 340 : 230,
+    yoyo: true,
+    onUpdate: () => {
+      const k = proxy.t;
+      cam.setZoom(baseZoom + (targetZoom - baseZoom) * k);
+      cam.centerOn(centerX + (panX - centerX) * k, centerY + (panY - centerY) * k);
+    },
+    onComplete: () => {
+      cam.setZoom(baseZoom);
+      cam.centerOn(centerX, centerY);
     },
   });
 }
@@ -73,9 +117,8 @@ export function playWeaponVfx(
   const g = scene.add.graphics().setDepth(85);
 
   if (element === 'ice') {
-    // 冰晶菱形放射
-    g.lineStyle(isCrit ? 4 : 2.5, color, 0.95);
-    const r = isCrit ? 34 : 24;
+    g.lineStyle(isCrit ? 5 : 3.5, color, 0.95);
+    const r = isCrit ? 48 : 34;
     g.strokePoints(
       [
         new Phaser.Geom.Point(x, y - r),
@@ -88,18 +131,16 @@ export function playWeaponVfx(
     );
     g.lineBetween(x - r, y, x + r, y);
   } else if (element === 'wind') {
-    // 风属性双弧斩击
-    g.lineStyle(isCrit ? 4.5 : 3, color, 0.95);
+    g.lineStyle(isCrit ? 5.5 : 4, color, 0.95);
     g.beginPath();
-    g.arc(x, y, isCrit ? 34 : 24, -Math.PI * 0.75, Math.PI * 0.25);
+    g.arc(x, y, isCrit ? 48 : 34, -Math.PI * 0.75, Math.PI * 0.25);
     g.strokePath();
     g.beginPath();
-    g.arc(x, y, isCrit ? 22 : 15, Math.PI * 0.25, Math.PI * 1.25);
+    g.arc(x, y, isCrit ? 32 : 22, Math.PI * 0.25, Math.PI * 1.25);
     g.strokePath();
   } else {
-    // 物理交叉斩击
-    const r = isCrit ? 32 : 22;
-    g.lineStyle(isCrit ? 4.5 : 3, color, 0.95);
+    const r = isCrit ? 46 : 32;
+    g.lineStyle(isCrit ? 5.5 : 4, color, 0.95);
     g.lineBetween(x - r, y - r, x + r, y + r);
     if (isCrit) {
       g.lineBetween(x + r, y - r, x - r, y + r);
@@ -109,15 +150,15 @@ export function playWeaponVfx(
   scene.tweens.add({
     targets: g,
     alpha: 0,
-    scaleX: 1.25,
-    scaleY: 1.25,
-    duration: isCrit ? 340 : 240,
+    scaleX: 1.3,
+    scaleY: 1.3,
+    duration: isCrit ? 460 : 360,
     ease: 'Cubic.easeOut',
     onComplete: () => g.destroy(),
   });
 }
 
-/** 终结技推近定格特写横幅 + 轻微镜头缩放与抖动 */
+/** 终结技推近定格特写横幅 + 镜头放大与抖动 */
 export function playUltimateBanner(
   scene: Phaser.Scene,
   casterName: string,
@@ -125,49 +166,35 @@ export function playUltimateBanner(
   element: ElementType,
 ): void {
   const w = getGameWidth();
-  const cy = Math.round(GAME_HEIGHT * 0.42);
+  const cy = Math.round(GAME_HEIGHT * 0.4);
   const c = scene.add.container(0, 0).setDepth(95);
 
-  const strip = scene.add.rectangle(w / 2, cy, w, 74, 0x0e1218, 0.88);
-  const topLine = scene.add.rectangle(w / 2, cy - 37, w, 2.5, ELEMENT_COLORS[element], 0.95);
-  const botLine = scene.add.rectangle(w / 2, cy + 37, w, 2.5, PALETTE.gold, 0.95);
-  const title = createCrispText(scene, w / 2 - 40, cy, `★ ${casterName} · ${skillName} ★`, {
-    fontSize: '24px',
+  const strip = scene.add.rectangle(w / 2, cy, w, 82, 0x0e1218, 0.88);
+  const topLine = scene.add.rectangle(w / 2, cy - 41, w, 3, ELEMENT_COLORS[element], 0.95);
+  const botLine = scene.add.rectangle(w / 2, cy + 41, w, 3, PALETTE.gold, 0.95);
+  const title = createCrispText(scene, w / 2 - 50, cy, `★ ${casterName} · ${skillName} ★`, {
+    fontSize: '28px',
     fontStyle: 'bold',
     color: PALETTE.goldHex,
     stroke: '#0D1016',
-    strokeThickness: 4,
+    strokeThickness: 5,
   }).setOrigin(0.5);
 
   c.add([strip, topLine, botLine, title]);
-
-  // 镜头轻微推近定格 + 抖动
-  const baseZoom = getRenderDpr();
-  scene.cameras.main.shake(180, 0.004);
-  scene.tweens.add({
-    targets: scene.cameras.main,
-    zoom: baseZoom * 1.045,
-    duration: 140,
-    yoyo: true,
-    hold: 260,
-    ease: 'Cubic.easeOut',
-    onComplete: () => {
-      scene.cameras.main.setZoom(baseZoom);
-    },
-  });
+  scene.cameras.main.shake(220, 0.0045);
 
   scene.tweens.add({
     targets: title,
     x: w / 2,
-    duration: 160,
+    duration: 200,
     ease: 'Cubic.easeOut',
   });
 
   scene.tweens.add({
     targets: c,
     alpha: 0,
-    delay: 520,
-    duration: 240,
+    delay: 680,
+    duration: 280,
     onComplete: () => c.destroy(true),
   });
 }

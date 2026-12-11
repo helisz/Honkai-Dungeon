@@ -12,6 +12,7 @@ import { audioManager } from '../services/AudioManager';
 import { SaveData, saveService } from '../services/SaveService';
 import {
   addBreathingTween,
+  playActionCameraFocus,
   playAttackLunge,
   playHitShake,
   playUltimateBanner,
@@ -305,20 +306,22 @@ export class BattleScene extends Phaser.Scene {
       bg.fillRect(0, 0, w, GAME_HEIGHT);
     }
 
-    // 1. 顶部状态栏（高度 64）
-    drawPanel(this, safe.left + 8, 6, w - safe.left - safe.right - 16, 56, PALETTE.gold, PALETTE.panel, 0.94);
+    // 1. 顶部状态栏（无背景框，文字与数字加粗放大 + 描边确保清晰）
+    const topStroke = { stroke: '#0B0F17', strokeThickness: 4 };
 
     // 顶左：关卡与节点进度（避开左上角 DEV 按钮）
     createCrispText(
       this,
       safe.left + 66,
-      20,
+      14,
       `${this.stageRun.stage.name} · 节点 ${this.stageRun.nodeIndex + 1}/${this.stageRun.stage.nodes.length}`,
-      { fontSize: '13px', fontStyle: 'bold', color: PALETTE.goldHex },
+      { fontSize: '15px', fontStyle: 'bold', color: PALETTE.goldHex, ...topStroke },
     );
-    createCrispText(this, safe.left + 66, 40, `第 ${engine.state.round} 轮  ${this.statusBanner}`, {
-      fontSize: '12px',
+    createCrispText(this, safe.left + 66, 36, `第 ${engine.state.round} 轮  ${this.statusBanner}`, {
+      fontSize: '13px',
+      fontStyle: 'bold',
       color: PALETTE.jadeHex,
+      ...topStroke,
     });
 
     // 顶中：行动队列 + 5 颗菱形 SP
@@ -333,60 +336,63 @@ export class BattleScene extends Phaser.Scene {
         return u ? `${u.side === 'player' ? '★' : '◆'}${u.name.slice(0, 3)}` : '';
       })
       .join(' → ');
-    createCrispText(this, centerX, 20, `行动序: ${queueNames}`, {
-      fontSize: '12px',
-      color: PALETTE.textHex,
+    createCrispText(this, centerX, 16, `行动序: ${queueNames}`, {
+      fontSize: '14px',
+      fontStyle: 'bold',
+      color: '#FFFFFF',
+      ...topStroke,
     }).setOrigin(0.5);
 
-    // 5 颗菱形 SP 指示器
+    // 5 颗菱形 SP 指示器（加大尺寸 + 描边）
     const spG = this.add.graphics();
-    const spStartX = centerX - 60;
+    const spStartX = centerX - 72;
     for (let i = 0; i < engine.state.maxSp; i++) {
-      const dx = spStartX + i * 24;
-      const dy = 44;
+      const dx = spStartX + i * 26;
+      const dy = 42;
       const filled = i < engine.state.sp;
-      spG.fillStyle(filled ? PALETTE.gold : 0x3b4252, 1);
+      spG.fillStyle(filled ? PALETTE.gold : 0x262c38, 0.95);
       spG.fillPoints(
         [
-          new Phaser.Geom.Point(dx, dy - 7),
-          new Phaser.Geom.Point(dx + 7, dy),
-          new Phaser.Geom.Point(dx, dy + 7),
-          new Phaser.Geom.Point(dx - 7, dy),
+          new Phaser.Geom.Point(dx, dy - 9),
+          new Phaser.Geom.Point(dx + 9, dy),
+          new Phaser.Geom.Point(dx, dy + 9),
+          new Phaser.Geom.Point(dx - 9, dy),
         ],
         true,
       );
-      spG.lineStyle(1.5, PALETTE.gold, 0.9);
+      spG.lineStyle(2, PALETTE.gold, 1);
       spG.strokePoints(
         [
-          new Phaser.Geom.Point(dx, dy - 7),
-          new Phaser.Geom.Point(dx + 7, dy),
-          new Phaser.Geom.Point(dx, dy + 7),
-          new Phaser.Geom.Point(dx - 7, dy),
+          new Phaser.Geom.Point(dx, dy - 9),
+          new Phaser.Geom.Point(dx + 9, dy),
+          new Phaser.Geom.Point(dx, dy + 9),
+          new Phaser.Geom.Point(dx - 9, dy),
         ],
         true,
         true,
       );
     }
-    createCrispText(this, spStartX + 128, 44, `SP ${engine.state.sp}/${engine.state.maxSp}`, {
-      fontSize: '12px',
+    createCrispText(this, spStartX + 138, 42, `SP ${engine.state.sp}/${engine.state.maxSp}`, {
+      fontSize: '15px',
       color: PALETTE.goldHex,
       fontStyle: 'bold',
+      ...topStroke,
     }).setOrigin(0, 0.5);
 
-    // 顶右：货币
+    // 顶右：货币（加粗放大）
     createCrispText(
       this,
       w - safe.right - 20,
-      34,
+      24,
       `信用点 ${save.credits}  |  星琼 ${save.stellarJade}`,
-      { fontSize: '12px', color: PALETTE.mutedHex },
+      { fontSize: '14px', fontStyle: 'bold', color: '#F5F7FA', ...topStroke },
     ).setOrigin(1, 0.5);
 
-    // 2. 中央战斗舞台（y: 74 ~ 356，围绕 w/2 居中）
-    const stageCenterY = 228;
-    const slotW = 88;
-    const slotGap = 12;
-    const sideGap = 54;
+    // 2. 中央战斗舞台（放大 1.5x 角色/敌人，贴近顶部 HUD 与底部控制台）
+    const groundY = 324;
+    const slotW = 94;
+    const slotGap = 10;
+    const sideGap = 44;
 
     const getPlayerRankX = (rank: number) => {
       // 从左到右：4, 3, 2, 1 号位
@@ -400,7 +406,8 @@ export class BattleScene extends Phaser.Scene {
       return Math.round(centerX + offsetFromCenter);
     };
 
-    // 绘制 4v4 站位底座
+    // 绘制 4v4 站位底座（贴近底部控制台上方）
+    const rankBaseY = groundY + 38;
     for (let r = 1; r <= 4; r++) {
       const px = getPlayerRankX(r);
       const ex = getEnemyRankX(r);
@@ -409,41 +416,43 @@ export class BattleScene extends Phaser.Scene {
 
       const pBase = this.add.rectangle(
         px,
-        stageCenterY + 72,
-        slotW - 6,
+        rankBaseY,
+        slotW - 8,
         16,
-        isMoveTarget ? PALETTE.jade : 0x202630,
-        0.95,
+        isMoveTarget ? PALETTE.jade : 0x1a202a,
+        0.92,
       );
       pBase.setStrokeStyle(1.5, isMoveTarget ? PALETTE.gold : 0x454e5e);
       if (isMoveTarget) {
         pBase.setInteractive({ useHandCursor: true });
         pBase.on('pointerdown', () => this.performFreeMove(r));
       }
-      createCrispText(this, px, stageCenterY + 72, `${r}`, {
-        fontSize: '11px',
+      createCrispText(this, px, rankBaseY, `${r}`, {
+        fontSize: '12px',
+        fontStyle: 'bold',
         color: isMoveTarget ? '#FFFFFF' : PALETTE.mutedHex,
       }).setOrigin(0.5);
 
-      const eBase = this.add.rectangle(ex, stageCenterY + 72, slotW - 6, 16, 0x202630, 0.95);
+      const eBase = this.add.rectangle(ex, rankBaseY, slotW - 8, 16, 0x1a202a, 0.92);
       eBase.setStrokeStyle(1.5, 0x454e5e);
-      createCrispText(this, ex, stageCenterY + 72, `${r}`, {
-        fontSize: '11px',
+      createCrispText(this, ex, rankBaseY, `${r}`, {
+        fontSize: '12px',
+        fontStyle: 'bold',
         color: PALETTE.mutedHex,
       }).setOrigin(0.5);
     }
 
-    // 渲染所有存活单位
+    // 渲染所有存活单位（脚底统一对齐 groundY）
     for (const u of engine.state.units) {
       if (!u.alive) continue;
       let ux = centerX;
-      let uy = stageCenterY;
-      let boxW = slotW - 10;
+      let uy = groundY;
+      let boxW = slotW - 8;
 
       if (u.attachedToUnitId) {
         const victim = engine.getUnit(u.attachedToUnitId);
         ux = victim ? getPlayerRankX(victim.ranks[0] ?? 1) : centerX;
-        uy = stageCenterY - 96;
+        uy = groundY - 150;
         boxW = slotW - 14;
       } else if (u.side === 'player') {
         ux = getPlayerRankX(u.ranks[0]);
@@ -454,12 +463,12 @@ export class BattleScene extends Phaser.Scene {
         ux = getEnemyRankX(u.ranks[0]);
       }
 
-      this.unitPositions.set(u.id, { x: ux, y: uy });
-      this.drawBattleUnit(u, ux, uy, boxW, u.attachedToUnitId ? 54 : 96);
+      this.unitPositions.set(u.id, { x: ux, y: uy - Math.round(this.getUnitTargetHeight(u) * 0.5) });
+      this.drawBattleUnit(u, ux, uy, boxW);
     }
 
-    // 3. 底部战术控制台（y: 368 ~ GAME_HEIGHT - safe.bottom - 6）
-    const consoleTop = 368;
+    // 3. 底部战术控制台（y: 378 ~ GAME_HEIGHT - safe.bottom - 6）
+    const consoleTop = 378;
     const consoleH = GAME_HEIGHT - safe.bottom - consoleTop - 6;
     const totalW = w - safe.left - safe.right - 16;
     const leftW = Math.round(totalW * 0.23);
@@ -754,30 +763,30 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private getUnitTargetHeight(u: BattleUnit): number {
-    if (u.side === 'player') return 114;
+    if (u.side === 'player') return 172;
     switch (u.configId) {
       case 'cocolia':
-        return 162;
+        return 236;
       case 'svarog':
-        return 154;
+        return 228;
       case 'automaton_grizzly':
-        return 134;
+        return 196;
       case 'silvermane_lieutenant':
       case 'ice_out_of_space':
-        return 126;
+        return 186;
       case 'ice_pillar':
-        return 118;
+        return 172;
       case 'automaton_hound':
       case 'automaton_beetle':
-        return 92;
+        return 136;
       case 'auxiliary_robot_arm':
-        return 64;
+        return 92;
       default:
-        return 112;
+        return 166;
     }
   }
 
-  private drawBattleUnit(u: BattleUnit, x: number, y: number, w: number, h: number): void {
+  private drawBattleUnit(u: BattleUnit, x: number, groundY: number, w: number): void {
     const engine = this.engine!;
     const isActive = engine.state.activeUnitId === u.id;
     const isValidTarget =
@@ -799,7 +808,8 @@ export class BattleScene extends Phaser.Scene {
           ? PALETTE.jade
           : 0x7a4242;
 
-    const unitContainer = this.add.container(x, y);
+    const targetHeight = this.getUnitTargetHeight(u);
+    const unitContainer = this.add.container(x, groundY).setDepth(10);
     const spriteKey = this.getUnitSpriteKey(u);
 
     const onSelect = () => {
@@ -811,25 +821,17 @@ export class BattleScene extends Phaser.Scene {
     };
 
     if (spriteKey) {
-      // 地面投影与当前回合/目标高亮圈
-      const shadow = this.add.ellipse(0, h * 0.42, w * 0.85, 16, 0x000000, 0.48);
+      // 地面投影与当前回合/目标高亮圈（y = 0 为脚底）
+      const shadow = this.add.ellipse(0, 0, w * 0.92, 18, 0x000000, 0.5);
       unitContainer.add(shadow);
 
       if (isActive || isValidTarget || isFreeMoveSwapTarget) {
-        const ring = this.add.ellipse(
-          0,
-          h * 0.42,
-          w * 0.96,
-          20,
-          borderColor,
-          0.22,
-        );
-        ring.setStrokeStyle(2.5, borderColor, 0.95);
+        const ring = this.add.ellipse(0, 0, w * 1.04, 24, borderColor, 0.24);
+        ring.setStrokeStyle(3, borderColor, 0.98);
         unitContainer.add(ring);
       }
 
-      const sp = this.add.image(0, h * 0.4, spriteKey).setOrigin(0.5, 1);
-      const targetHeight = this.getUnitTargetHeight(u);
+      const sp = this.add.image(0, 2, spriteKey).setOrigin(0.5, 1);
       sp.setScale(targetHeight / sp.height);
       if (u.configId === 'ice_out_of_space') {
         sp.setTint(0xb8e6ff);
@@ -841,44 +843,45 @@ export class BattleScene extends Phaser.Scene {
       }
       unitContainer.add(sp);
     } else {
-      // 尚未生成立绘的 Wave 2 敌人保留风格化卡片占位
-      const card = this.add.rectangle(0, 0, w, h, PALETTE.panel, 0.92);
+      const cardH = Math.min(140, targetHeight);
+      const card = this.add.rectangle(0, -cardH / 2, w, cardH, PALETTE.panel, 0.92);
       card.setStrokeStyle(isValidTarget || isActive || isFreeMoveSwapTarget ? 3 : 1.5, borderColor);
       if (isValidTarget || isFreeMoveSwapTarget) {
         card.setInteractive({ useHandCursor: true });
         card.on('pointerdown', onSelect);
       }
-      const avatar = this.add.circle(0, -h * 0.15, Math.min(20, h * 0.22), ELEMENT_COLORS[u.element], 0.88);
-      const nameTxt = createCrispText(this, 0, h * 0.14, u.name.slice(0, 6), {
-        fontSize: '12px',
+      const avatar = this.add.circle(0, -cardH * 0.62, 22, ELEMENT_COLORS[u.element], 0.88);
+      const nameTxt = createCrispText(this, 0, -cardH * 0.3, u.name.slice(0, 6), {
+        fontSize: '13px',
         fontStyle: 'bold',
         color: PALETTE.textHex,
       }).setOrigin(0.5);
       unitContainer.add([card, avatar, nameTxt]);
     }
 
-    // HP 条 + 白色护盾条
-    const barW = w - 10;
-    const barY = h * 0.46;
+    // HP 条 + 白色护盾条（紧贴脚底下方）
+    const barW = w - 6;
+    const barY = 7;
     const hpPct = Math.max(0, u.hp / u.maxHp);
     const shieldVal = u.statuses.find((s) => s.id === 'shield')?.value ?? 0;
     const shieldPct = Math.min(1, shieldVal / u.maxHp);
 
     const barG = this.add.graphics();
-    barG.fillStyle(0x141820, 0.95);
-    barG.fillRect(-barW / 2, barY, barW, 8);
+    barG.fillStyle(0x11151d, 0.95);
+    barG.fillRect(-barW / 2, barY, barW, 9);
     barG.fillStyle(u.side === 'player' ? PALETTE.hpGreen : PALETTE.hpRed, 1);
-    barG.fillRect(-barW / 2, barY, Math.round(barW * hpPct), 8);
+    barG.fillRect(-barW / 2, barY, Math.round(barW * hpPct), 9);
     if (shieldPct > 0) {
       barG.fillStyle(PALETTE.shieldWhite, 0.95);
       barG.fillRect(-barW / 2, barY - 3, Math.round(barW * shieldPct), 3);
     }
 
-    const hpTxt = createCrispText(this, 0, barY + 14, `${u.hp}/${u.maxHp}`, {
-      fontSize: '10px',
-      color: '#E6EDF3',
-      stroke: '#0D1016',
-      strokeThickness: 2,
+    const hpTxt = createCrispText(this, 0, barY + 15, `${u.hp}/${u.maxHp}`, {
+      fontSize: '11px',
+      fontStyle: 'bold',
+      color: '#FFFFFF',
+      stroke: '#0B0F17',
+      strokeThickness: 3,
     }).setOrigin(0.5);
 
     unitContainer.add([barG, hpTxt]);
@@ -887,35 +890,49 @@ export class BattleScene extends Phaser.Scene {
       addBreathingTween(this, unitContainer, (u.ranks[0] ?? 1) + (u.side === 'enemy' ? 2 : 0));
     }
 
+    const headY = Math.max(70, groundY - targetHeight - 8);
+
     // 状态标签
     if (u.statuses.length > 0) {
       const tags = u.statuses
         .slice(0, 4)
         .map((s) => STATUS_LABELS[s.id] ?? s.id)
         .join(' ');
-      createCrispText(this, x, y - h / 2 - 10, tags, {
-        fontSize: '10px',
+      createCrispText(this, x, headY, tags, {
+        fontSize: '11px',
+        fontStyle: 'bold',
         color: PALETTE.goldHex,
-        backgroundColor: '#1E232C',
-        padding: { x: 3, y: 1 },
-      }).setOrigin(0.5);
+        backgroundColor: '#161B24',
+        padding: { x: 4, y: 2 },
+      })
+        .setOrigin(0.5)
+        .setDepth(25);
     }
 
     // 蓄力 Boss 韧性条
     if (u.charge) {
       const tPct = u.charge.toughness / u.charge.maxToughness;
-      const tG = this.add.graphics();
+      const tY = Math.max(66, headY - 14);
+      const tG = this.add.graphics().setDepth(25);
       tG.fillStyle(0x2a1c1c, 1);
-      tG.fillRect(x - barW / 2, y - h / 2 - 26, barW, 8);
+      tG.fillRect(x - barW / 2, tY, barW, 9);
       tG.fillStyle(0xffaa33, 1);
-      tG.fillRect(x - barW / 2, y - h / 2 - 26, Math.round(barW * tPct), 8);
+      tG.fillRect(x - barW / 2, tY, Math.round(barW * tPct), 9);
       createCrispText(
         this,
         x,
-        y - h / 2 - 36,
+        tY - 11,
         `蓄力「${u.charge.skillName}」 韧性 ${u.charge.toughness}`,
-        { fontSize: '10px', fontStyle: 'bold', color: '#FFCC66' },
-      ).setOrigin(0.5);
+        {
+          fontSize: '11px',
+          fontStyle: 'bold',
+          color: '#FFD166',
+          stroke: '#0B0F17',
+          strokeThickness: 3,
+        },
+      )
+        .setOrigin(0.5)
+        .setDepth(25);
     }
 
     // 我方角色终结技常驻快捷插队按钮（能量满 100 高亮）
@@ -923,15 +940,15 @@ export class BattleScene extends Phaser.Scene {
       const ultSkill = u.playerSkills!.find((s) => s.slot === 5)!;
       createButton(this, {
         x,
-        y: y - h / 2 - 28,
-        width: 68,
-        height: 22,
+        y: Math.max(72, headY - 18),
+        width: 74,
+        height: 24,
         label: '★ 终结技',
-        fontSize: '10px',
+        fontSize: '11px',
         fillColor: PALETTE.gold,
         textColor: '#1E232C',
         onClick: () => this.onUltimateShortcutClicked(u, ultSkill),
-      });
+      }).setDepth(30);
     }
   }
 
@@ -1100,9 +1117,6 @@ export class BattleScene extends Phaser.Scene {
 
   private spawnEventPopups(events: BattleEvent[]): void {
     const engine = this.engine;
-    let offset = 0;
-    let shook = false;
-
     const STATUS_FLOAT_TEXT: Record<string, { label: string; color: string }> = {
       slow: { label: 'SLOWED', color: '#7CC6FF' },
       frozen: { label: 'FROZEN!', color: '#7CE8FF' },
@@ -1113,89 +1127,167 @@ export class BattleScene extends Phaser.Scene {
       atk_down: { label: 'ATK DOWN', color: '#B8B8FF' },
     };
 
+    // 按每次行动（SkillUsed / DefendExecuted / CounterTriggered）分组，错峰 560ms 依次播放，
+    // 让玩家清楚看到我方与敌方各自的进出冲刺、镜头聚焦与大号伤害数字。
+    const groups: BattleEvent[][] = [];
+    let cur: BattleEvent[] = [];
     for (const ev of events) {
-      if (ev.type === 'SkillUsed') {
-        const caster = engine?.getUnit(ev.unitId);
-        const casterContainer = this.unitContainers.get(ev.unitId);
-        if (caster && casterContainer) {
-          playAttackLunge(this, casterContainer, caster.side === 'player');
-        }
-        if (ev.isUltimate && caster) {
-          audioManager.play('ultimate');
-          playUltimateBanner(this, caster.name, ev.skillName, caster.element);
-          shook = true;
-        }
-      } else if (ev.type === 'DefendExecuted') {
-        audioManager.play('shield');
-        const pos = this.unitPositions.get(ev.unitId);
-        if (pos) this.floatText(pos.x, pos.y - 38, 'DEFEND', '#DCEBFF');
-      } else if (ev.type === 'CounterTriggered') {
-        const pos = this.unitPositions.get(ev.unitId);
-        if (pos) this.floatText(pos.x, pos.y - 44, 'COUNTER!', '#FFD166');
-      } else if (ev.type === 'DamageDealt') {
-        const pos = this.unitPositions.get(ev.targetId);
-        const targetContainer = this.unitContainers.get(ev.targetId);
-        const attacker = engine?.getUnit(ev.attackerId);
-        audioManager.play(ev.isCrit ? 'crit' : 'hit');
-        if (targetContainer) {
-          playHitShake(this, targetContainer, ev.isCrit);
-        }
-        if (pos) {
-          if (ev.source === 'skill' || ev.source === 'counter') {
-            playWeaponVfx(this, pos.x, pos.y, attacker?.element ?? 'physical', ev.isCrit);
+      if (
+        (ev.type === 'SkillUsed' || ev.type === 'DefendExecuted' || ev.type === 'CounterTriggered') &&
+        cur.length > 0
+      ) {
+        groups.push(cur);
+        cur = [];
+      }
+      cur.push(ev);
+    }
+    if (cur.length > 0) groups.push(cur);
+
+    const playGroup = (group: BattleEvent[]) => {
+      let offset = 0;
+      let shook = false;
+
+      for (const ev of group) {
+        if (ev.type === 'SkillUsed') {
+          const caster = engine?.getUnit(ev.unitId);
+          const casterContainer = this.unitContainers.get(ev.unitId);
+          const casterPos = this.unitPositions.get(ev.unitId);
+          if (caster && casterContainer && casterContainer.active) {
+            playAttackLunge(this, casterContainer, caster.side === 'player');
           }
-          if (ev.isCrit && !shook) {
-            this.cameras.main.shake(120, 0.0035);
+          if (casterPos) {
+            playActionCameraFocus(this, casterPos.x, casterPos.y, ev.isUltimate);
+          }
+          if (ev.isUltimate && caster) {
+            audioManager.play('ultimate');
+            playUltimateBanner(this, caster.name, ev.skillName, caster.element);
             shook = true;
           }
-          const text = ev.isCrit ? `CRIT! -${ev.damage}` : `-${ev.damage}`;
-          this.floatText(pos.x, pos.y - 30 - offset, text, ev.isCrit ? '#FFD166' : '#FF7B7B');
-          offset = (offset + 14) % 42;
+        } else if (ev.type === 'DefendExecuted') {
+          audioManager.play('shield');
+          const pos = this.unitPositions.get(ev.unitId);
+          if (pos) this.floatText(pos.x, pos.y - 30, 'DEFEND', '#DCEBFF', 22, 1550);
+        } else if (ev.type === 'CounterTriggered') {
+          const pos = this.unitPositions.get(ev.unitId);
+          if (pos) this.floatText(pos.x, pos.y - 40, 'COUNTER!', '#FFD166', 24, 1600);
+        } else if (ev.type === 'DamageDealt') {
+          const pos = this.unitPositions.get(ev.targetId);
+          const targetContainer = this.unitContainers.get(ev.targetId);
+          const attacker = engine?.getUnit(ev.attackerId);
+          // 命中特效与伤害数字稍滞后 130ms，刚好落在前冲顶点
+          this.time.delayedCall(130, () => {
+            if (!this.scene.isActive()) return;
+            audioManager.play(ev.isCrit ? 'crit' : 'hit');
+            if (targetContainer && targetContainer.active) {
+              playHitShake(this, targetContainer, ev.isCrit);
+            }
+            if (pos) {
+              if (ev.source === 'skill' || ev.source === 'counter') {
+                playWeaponVfx(this, pos.x, pos.y, attacker?.element ?? 'physical', ev.isCrit);
+              }
+              if (ev.isCrit && !shook) {
+                this.cameras.main.shake(170, 0.0045);
+                shook = true;
+              }
+              const text = ev.isCrit ? `CRIT! -${ev.damage}` : `-${ev.damage}`;
+              this.floatText(
+                pos.x,
+                pos.y - 24 - offset,
+                text,
+                ev.isCrit ? '#FFD166' : '#FF6B6B',
+                ev.isCrit ? 30 : 24,
+                ev.isCrit ? 1950 : 1650,
+              );
+              offset = (offset + 22) % 66;
+            }
+          });
+        } else if (ev.type === 'HealApplied' && ev.amount > 0) {
+          audioManager.play('heal');
+          const pos = this.unitPositions.get(ev.targetId);
+          if (pos) this.floatText(pos.x, pos.y - 28, `+${ev.amount}`, '#5CF29B', 24, 1650);
+        } else if (ev.type === 'ShieldApplied') {
+          audioManager.play('shield');
+          const pos = this.unitPositions.get(ev.targetId);
+          if (pos) this.floatText(pos.x, pos.y - 36, `护盾 +${ev.amount}`, '#DCEBFF', 20, 1550);
+        } else if (ev.type === 'StatusApplied') {
+          const info = STATUS_FLOAT_TEXT[ev.status];
+          const pos = this.unitPositions.get(ev.targetId);
+          if (info && pos) {
+            this.floatText(pos.x, pos.y - 52, info.label, info.color, 20, 1600);
+          }
+        } else if (ev.type === 'ChargeBroken') {
+          audioManager.play('break');
+          this.cameras.main.shake(240, 0.0055);
+          shook = true;
+          const pos = this.unitPositions.get(ev.unitId);
+          if (pos) this.floatText(pos.x, pos.y - 58, 'BREAK!', '#FFD166', 28, 1900);
+        } else if (ev.type === 'BattleEnded') {
+          if (ev.winner === 'player') audioManager.play('victory');
+          else if (ev.winner === 'enemy') audioManager.play('defeat');
         }
-      } else if (ev.type === 'HealApplied' && ev.amount > 0) {
-        audioManager.play('heal');
-        const pos = this.unitPositions.get(ev.targetId);
-        if (pos) this.floatText(pos.x, pos.y - 36, `+${ev.amount}`, '#5CF29B');
-      } else if (ev.type === 'ShieldApplied') {
-        audioManager.play('shield');
-        const pos = this.unitPositions.get(ev.targetId);
-        if (pos) this.floatText(pos.x, pos.y - 42, `护盾 +${ev.amount}`, '#DCEBFF');
-      } else if (ev.type === 'StatusApplied') {
-        const info = STATUS_FLOAT_TEXT[ev.status];
-        const pos = this.unitPositions.get(ev.targetId);
-        if (info && pos) {
-          this.floatText(pos.x, pos.y - 48, info.label, info.color);
-        }
-      } else if (ev.type === 'ChargeBroken') {
-        audioManager.play('break');
-        this.cameras.main.shake(200, 0.005);
-        shook = true;
-        const pos = this.unitPositions.get(ev.unitId);
-        if (pos) this.floatText(pos.x, pos.y - 54, 'BREAK!', '#FFD166');
-      } else if (ev.type === 'BattleEnded') {
-        if (ev.winner === 'player') audioManager.play('victory');
-        else if (ev.winner === 'enemy') audioManager.play('defeat');
       }
-    }
+    };
+
+    groups.forEach((g, idx) => {
+      if (idx === 0) {
+        playGroup(g);
+      } else {
+        this.time.delayedCall(idx * 560, () => {
+          if (this.scene.isActive()) playGroup(g);
+        });
+      }
+    });
   }
 
-  private floatText(x: number, y: number, text: string, color: string): void {
+  private floatText(
+    x: number,
+    y: number,
+    text: string,
+    color: string,
+    fontSize = 22,
+    duration = 1650,
+  ): void {
     const obj = createCrispText(this, x, y, text, {
-      fontSize: '14px',
+      fontSize: `${fontSize}px`,
       fontStyle: 'bold',
       color,
-      stroke: '#11151C',
-      strokeThickness: 3,
+      stroke: '#0B0F17',
+      strokeThickness: fontSize >= 28 ? 6 : 5,
     })
       .setOrigin(0.5)
-      .setDepth(90);
+      .setDepth(92)
+      .setScale(0.6);
+
+    // 弹入放大 + 停顿清晰可读 + 缓慢上浮淡出
+    this.tweens.add({
+      targets: obj,
+      scaleX: fontSize >= 28 ? 1.25 : 1.12,
+      scaleY: fontSize >= 28 ? 1.25 : 1.12,
+      duration: 140,
+      ease: 'Back.easeOut',
+      onComplete: () => {
+        if (!obj.active) return;
+        this.tweens.add({
+          targets: obj,
+          scaleX: 1,
+          scaleY: 1,
+          duration: 120,
+        });
+      },
+    });
 
     this.tweens.add({
       targets: obj,
-      y: y - 34,
-      alpha: 0,
-      duration: 950,
+      y: y - 54,
+      duration,
       ease: 'Cubic.easeOut',
+    });
+
+    this.tweens.add({
+      targets: obj,
+      alpha: 0,
+      delay: Math.round(duration * 0.55),
+      duration: Math.round(duration * 0.45),
       onComplete: () => obj.destroy(),
     });
   }
